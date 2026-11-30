@@ -100,6 +100,7 @@ textarea.inp{min-height:110px;resize:vertical}
 .chip.warn{border-color:#e7b4ad}
 .numrow{display:flex;align-items:center;gap:10px}
 .numrow .inp{flex:1}
+.mmbtn{margin-top:10px;min-height:44px;padding:0 16px;border:2px dashed #aab2bd;border-radius:12px;background:#fff;color:var(--sub);font-size:16px;font-weight:700}
 .numrow .u{font-size:18px;font-weight:700;color:var(--sub);min-width:36px}
 .tgt-add{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tgt-add button{border:2px solid #d3d8df;background:#fff;border-radius:14px;min-height:84px;font-size:19px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -1540,7 +1541,7 @@ const TYPES=[
   P('mount','取り付け','sel',['天井埋め込み','壁付け'],{req:1,hint:'壁付けは戸建ての浴室専用の機種が多く、マンションなど集合住宅には付けられないことがあります'}),
   P('wallstr','取り付ける壁（換気口の木枠）の強度','sel',['しっかりしている','!弱い・補強が必要','!不明'],{req:a=>a.mount==='壁付け',hint:'壁付けの本体は約9kgの機種があり、壁や既設の換気口の木枠に十分な強さが必要です。補強が要ることもあります',show:a=>a.mount==='壁付け'}),
   P('wallfan','浴室の換気扇（暖房機とは別）','sel',['ある（連動できるか確認）','!ない','不明'],{hint:'壁付けは換気機能のない機種があり、浴室にある別の換気扇と連動させて使います',show:a=>a.mount==='壁付け'&&a.work!=='新設（換気扇から）'}),
-  P('ceilspace','天井裏の作業スペース','sel',['十分ある','!狭い（要確認）','!不明（点検口から確認できない）'],{req:a=>a.mount==='天井埋め込み',hint:'必要な高さは機種で違います。点検口から天井裏を見て、機器の上や周りに作業できる余裕があるか確認してください',show:a=>a.mount==='天井埋め込み'}),
+  P('ceilspace','天井裏の作業スペース','sel',['十分ある','!狭い（要確認）','!不明（点検口から確認できない）'],{mm:'天井裏の高さ',req:a=>a.mount==='天井埋め込み',hint:'必要な高さは機種で違います。点検口から天井裏を見て、機器の上や周りに作業できる余裕があるか確認してください',show:a=>a.mount==='天井埋め込み'}),
   P('hung','天吊り（吊りボルト）','sel',['天吊り','天吊りではない（補強材・下地に固定）','不明（天井裏が見られない）'],{hint:'今の機器が、天井裏から吊りボルトで吊られているか',show:a=>a.mount==='天井埋め込み'&&a.work==='交換'}),
   P('ceilshape','天井の形','sel',['平ら','!傾斜している・ドーム型'],{hint:'傾斜した天井・ドーム型の天井には天井埋め込みが付けられない機種があります',show:a=>a.mount==='天井埋め込み'}),
   P('rooms','換気する部屋','sel',['浴室のみ（1室）','浴室＋脱衣所など（2室）','3室'],{hint:'今の天井にある通気口（脱衣所・トイレなど）の数と同じにします',show:a=>a.mount!=='壁付け'}),
@@ -2115,7 +2116,6 @@ function bowlResultHtml(scope,v){
 }
 const TYPE=Object.fromEntries(TYPES.map(t=>[t.k,t]));
 const PROP_TYPES=['戸建','マンション','アパート','店舗','事務所','その他'];
-const STRUCTS=['木造','軽量鉄骨','重量鉄骨','RC造','SRC造','その他'];
 const METHOD_OTHER='その他（自由入力）';
 const METHODS=[
  ['木造（一般）',['在来工法（木造軸組）','ツーバイフォー（2×4・枠組壁工法）','ツーバイシックス（2×6）','木質パネル工法','丸太組（ログハウス）','伝統工法（石場建て等）']],
@@ -2278,7 +2278,7 @@ let surveys=[],cur=null,view='list',tab='info',openT=new Set(),openC=true,report
 
 function newSurvey(){
   const d=new Date();
-  return {id:uid(),title:`現地調査 ${d.getMonth()+1}/${d.getDate()}`,code:'',date:today(),surveyor:'',propType:'戸建',structure:'木造',age:'',floors:'',purpose:'',note:'',
+  return {id:uid(),title:`現地調査 ${d.getMonth()+1}/${d.getDate()}`,code:'',date:today(),surveyor:'',propType:'戸建',age:'',floors:'',purpose:'',note:'',
     targets:[],common:{},measures:[],createdAt:Date.now(),updatedAt:Date.now()};
 }
 const toHalf=v=>String(v||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
@@ -2307,7 +2307,7 @@ const CTRL=new Set(['cur','valve','newkind','space','oldplace','overhead','elec'
 const answered=(p,v)=>p.t==='multi'?(v||[]).length>0:(v!==undefined&&v!==null&&String(v).trim()!=='');
 // 型番の「読めない」も入力済みとして扱う
 const isDone=(p,ans)=>answered(p,ans[p.id])||(!!p.ng&&!!ans[p.id+'_ng']);
-function valText(p,ans){const t=ansText(p,ans[p.id],ans);if(!(p.ng&&ans[p.id+'_ng']))return t;return t?t+'（銘板は読めない）':'読めない（銘板が消えている）'}
+function valText(p,ans){let t=ansText(p,ans[p.id],ans);if(p.mm&&ans[p.id+'_mm']!==undefined&&String(ans[p.id+'_mm'])!=='')t=(t?t+'　':'')+'（'+p.mm+' '+ans[p.id+'_mm']+'mm）';if(!(p.ng&&ans[p.id+'_ng']))return t;return t?t+'（銘板は読めない）':'読めない（銘板が消えている）'}
 function cStats(s){const ps=commonPts(s);return {total:ps.length,done:ps.filter(p=>isDone(p,s.common)).length}}
 function tStats(t){const ps=pointsOf(t);return {total:ps.length,done:ps.filter(p=>isDone(p,t.ans)).length}}
 function stats(s){let total=0,done=0,warn=0;
@@ -2350,8 +2350,9 @@ function render(){
   ({info:renderInfo,check:renderCheck,measure:renderMeasure,report:renderReport})[tab]();
 }
 
-const APP_VER='v35'; // sw.js の VERSION と同じ値にする
+const APP_VER='v36'; // sw.js の VERSION と同じ値にする
 const NOTES=[ // 更新履歴（新しい順。古いものは消してよい）
+['v36','11/30',['物件の「構造」をなくし、「工法」だけにしました（報告書も工法のみ）','浴室暖房乾燥機の「天井裏の作業スペース」に、小さな「＋寸法を記入（mm）」ボタンを追加（押すと天井裏の高さを書けます）']],
 ['v35','11/27',['共通を畳めるようにし（入力が終わったら「共通」の見出しを押すと閉じます）、報告書も「共通 → 設備ごと」の順にしました。浴室暖房乾燥機の「取り付け」を必須にしました','浴室暖房乾燥機の壁付けに「壁の強度」「浴室の換気扇」を追加。電源・暖房方式の説明を追記し、「照明スイッチ」の項目を追加しました','浴室暖房乾燥機（天井埋め込み）に「天井裏の作業スペース」「天吊り」「天井の形」を追加し、点検口を必須にしました','確認タブで「共通（搬入・作業環境）」を一番上に移動。共通の確認を先に聞いて漏れを防ぎます','止水栓の「隠蔽」はトイレだけにしました（洗面・水栓からは外しました）。止水栓を複数選択にして「その他」を追加（記入欄付き）。「給水管の種類」の項目は止水栓の「その他」にまとめました（以前の入力は自動で移ります）']],
 ['v34','11/27',['エレベーターが「あり」のときだけ「部屋の階まで行きますか」を表示。「途中階まで（そこから階段）」は注意の赤扱いで、選ぶと止まる階と階段で運ぶ階数を書く欄が出ます']],
 ['v33','11/27',['報告書の各ページの下（左）に「RF支援システムSENSE」を小さく表示','止水栓の選択肢を「隠蔽」だけの表記に変更（注意の赤扱いは今のまま）']],
@@ -2437,11 +2438,10 @@ function renderInfo(){
   <div class="card">
     <div class="grid2">
       <label class="f"><span>物件種別</span><select class="inp" data-f="propType">${opt(PROP_TYPES,s.propType)}</select></label>
-      <label class="f"><span>構造</span><select class="inp" data-f="structure">${opt(STRUCTS,s.structure)}</select></label>
+      <label class="f" ><span>築年数（年）</span><input class="inp" type="number" inputmode="numeric" data-f="age" value="${esc(s.age)}"></label>
       <label class="f" style="grid-column:1/-1"><span>工法（ツーバイフォー・在来・メーカー別）</span><select class="inp" data-f="method"><option value="">選んでください</option>${METHODS.map(g=>`<optgroup label="${esc(g[0])}">${g[1].map(o=>`<option ${o===s.method?'selected':''}>${esc(o)}</option>`).join('')}</optgroup>`).join('')}</select>
         <input class="inp" data-f="methodOther" id="methodOther" value="${esc(s.methodOther||'')}" placeholder="工法・メーカー名・商品名を入力" style="margin-top:6px;${s.method===METHOD_OTHER?'':'display:none'}"></label>
-      <label class="f" style="margin:0"><span>築年数（年）</span><input class="inp" type="number" inputmode="numeric" data-f="age" value="${esc(s.age)}"></label>
-      <label class="f" style="margin:0"><span>階数・調査階</span><input class="inp" data-f="floors" value="${esc(s.floors)}" placeholder="2階建"></label>
+      <label class="f" style="grid-column:1/-1"><span>階数・調査階</span><input class="inp" data-f="floors" value="${esc(s.floors)}" placeholder="2階建"></label>
     </div>
   </div>
   <div class="sec-title">調査内容</div>
@@ -2483,6 +2483,8 @@ function pointHtml(scope,p,v){
     body=`<input class="inp" data-in="${esc(key)}" value="${esc(v)}" placeholder="入力"${p.sug?` list="${p.sug}"`:''}>`;
     if(p.ng){const sc0=getScope(scope),on=!!(sc0&&sc0.ans[p.id+'_ng']);body+=`<label style="display:flex;align-items:center;gap:10px;margin-top:14px;min-height:44px;font-size:16px;color:var(--sub);font-weight:400"><input type="checkbox" data-ng="${esc(key)}"${on?' checked':''} style="width:24px;height:24px;margin:0">銘板が消えていて読めない</label>`}
   }
+  if(p.mm){const sc0=getScope(scope),mv=sc0?sc0.ans[p.id+'_mm']:'';const has=mv!==undefined&&mv!==null&&String(mv)!=='';
+    body+=`<button class="mmbtn" data-mmb="${esc(key)}"${has?' style="display:none"':''}>＋ 寸法を記入（mm）</button><div class="numrow mmrow" style="margin-top:10px;${has?'':'display:none'}"><span class="u" style="min-width:0;font-size:16px;font-weight:600">${esc(p.mm)}</span><input class="inp" type="number" inputmode="numeric" data-mm="${esc(key)}" value="${esc(has?mv:'')}" placeholder="例：300"><span class="u">mm</span></div>`}
   return `<div class="pt" id="pt-${esc(key).replace(/\|/g,'_')}"><div class="lb">${rq(p,getScope(scope)&&getScope(scope).ans)?'<span class="badge" style="background:var(--accent)">必須</span>':''}${esc(p.label)}${p.hint?`<span class="hint">${esc(p.hint)}</span>`:''}<span class="done">${doneMark(p,v,ok,(getScope(scope)||{}).ans)}</span></div>${body}</div>`;
 }
 function getScope(scope){
@@ -2545,6 +2547,9 @@ function bindCheck(){
 }
 const normDim=v=>String(v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[／]/g,'/').replace(/[ｍＭmM]{2}/g,'').replace(/(\d)[\s　]+(?=\d)/g,'$1/').replace(/[・･、,，;；]|と/g,'/').replace(/[~～\-ー－]/g,'〜').replace(/\s+/g,'');
 function bindExtra(root){
+  root.querySelectorAll('[data-mmb]').forEach(b=>b.onclick=()=>{const row=b.nextElementSibling;b.style.display='none';if(row){row.style.display='';const i=row.querySelector('input');if(i)i.focus()}});
+  root.querySelectorAll('[data-mm]').forEach(el=>el.oninput=()=>{const [scope,pid]=el.dataset.mm.split('|');const sc=getScope(scope);if(!sc)return;
+    const v=el.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).trim();if(v)sc.ans[pid+'_mm']=v;else delete sc.ans[pid+'_mm'];touch()});
   root.querySelectorAll('[data-dim]').forEach(b=>b.onclick=()=>{const [scope,pid]=b.dataset.dim.split('|');const sc=getScope(scope);const p=sc.pts.find(x=>x.id===pid);
     sc.ans[pid]=b.dataset.o;touch();if(pid==='pitch'||pid==='wallh'||pid==='newrange'||pid==='pitchsrc'){const y=scrollY;renderCheck();scrollTo(0,y)}else refreshPoint(scope,p)});
   root.querySelectorAll('[data-in]').forEach(el=>{const [scope,pid]=el.dataset.in.split('|');const sc=getScope(scope);const p=sc&&sc.pts.find(x=>x.id===pid);
@@ -2987,10 +2992,10 @@ async function buildReportK(s,opt,K){
 
   newPage();
   ctx.font=font(54,700);ctx.fillStyle='#1d2329';ctx.fillText('現地調査報告書',MG,y+6);ctx.font=font(28,700);ctx.fillStyle='#68717d';ctx.textAlign='right';ctx.fillText('第'+(s.rev||1)+'版',PW-MG,y+28);ctx.textAlign='left';y+=96;
-  const info=[['案件名',s.title],['管理番号',s.code],['調査日',s.date],['調査担当者',s.surveyor],['物件種別',s.propType],['構造',s.structure],['築年数',s.age?s.age+'年':''],['階数・調査階',s.floors]];
+  const info=[['案件名',s.title],['管理番号',s.code],['調査日',s.date],['調査担当者',s.surveyor],['物件種別',s.propType],['築年数',s.age?s.age+'年':''],['階数・調査階',s.floors]];
   const colW=W/2,rowH=64;ctx.strokeStyle='#cfd4db';ctx.lineWidth=1.5;
   for(let i=0;i<info.length;i+=2){
-    for(let j=0;j<2;j++){const [k,v]=info[i+j];const x=MG+j*colW;
+    for(let j=0;j<2;j++){if(!info[i+j])continue;const [k,v]=info[i+j];const x=MG+j*colW;
       ctx.fillStyle='#f1f3f6';ctx.fillRect(x,y,200,rowH);ctx.strokeRect(x,y,colW,rowH);ctx.beginPath();ctx.moveTo(x+200,y);ctx.lineTo(x+200,y+rowH);ctx.stroke();
       txt(k,x+14,y+19,22,700,'#4a525c');ctx.font=font(26,600);let vv=String(v||'—');while(ctx.measureText(vv).width>colW-230&&vv.length>1)vv=vv.slice(0,-1);txt(vv,x+216,y+16,26,600)}
     y+=rowH}
