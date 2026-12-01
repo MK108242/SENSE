@@ -2350,8 +2350,9 @@ function render(){
   ({info:renderInfo,check:renderCheck,measure:renderMeasure,report:renderReport})[tab]();
 }
 
-const APP_VER='v36'; // sw.js の VERSION と同じ値にする
+const APP_VER='v37'; // sw.js の VERSION と同じ値にする
 const NOTES=[ // 更新履歴（新しい順。古いものは消してよい）
+['v37','12/1',['確認ポイントの各設備の一番下（「この対象を削除」の下）に「次へ」ボタンを追加。次の設備があればそこへ、最後の設備なら採寸へ進みます','採寸の一番下にも「次へ（報告書へ）」ボタンを追加']],
 ['v36','11/30',['物件の「構造」をなくし、「工法」だけにしました（報告書も工法のみ）','浴室暖房乾燥機の「天井裏の作業スペース」に、小さな「＋寸法を記入（mm）」ボタンを追加（押すと天井裏の高さを書けます）']],
 ['v35','11/27',['共通を畳めるようにし（入力が終わったら「共通」の見出しを押すと閉じます）、報告書も「共通 → 設備ごと」の順にしました。浴室暖房乾燥機の「取り付け」を必須にしました','浴室暖房乾燥機の壁付けに「壁の強度」「浴室の換気扇」を追加。電源・暖房方式の説明を追記し、「照明スイッチ」の項目を追加しました','浴室暖房乾燥機（天井埋め込み）に「天井裏の作業スペース」「天吊り」「天井の形」を追加し、点検口を必須にしました','確認タブで「共通（搬入・作業環境）」を一番上に移動。共通の確認を先に聞いて漏れを防ぎます','止水栓の「隠蔽」はトイレだけにしました（洗面・水栓からは外しました）。止水栓を複数選択にして「その他」を追加（記入欄付き）。「給水管の種類」の項目は止水栓の「その他」にまとめました（以前の入力は自動で移ります）']],
 ['v34','11/27',['エレベーターが「あり」のときだけ「部屋の階まで行きますか」を表示。「途中階まで（そこから階段）」は注意の赤扱いで、選ぶと止まる階と階段で運ぶ階数を書く欄が出ます']],
@@ -2507,6 +2508,7 @@ function bindPick(b){
   b.oncontextmenu=e=>e.preventDefault();
   b.onclick=()=>{if(fired){fired=false;return}run(false)};
 }
+function nextLabel(t){const i=cur.targets.findIndex(x=>x.id===t.id);return i>=0&&i<cur.targets.length-1?'次へ（次の設備）':'次へ（採寸へ）'}
 function renderCheck(){
   const st=stats(cur);
   $('#app').innerHTML=`
@@ -2520,7 +2522,8 @@ function renderCheck(){
      ${op?`<div class="pt"><div class="lb">場所・呼び名</div><div class="tbar"><input class="inp" data-label="${t.id}" value="${esc(t.label)}" placeholder="例：1Fトイレ"></div></div>
        ${pointsOf(t).map(p=>pointHtml(t.id,p,t.ans[p.id])).join('')}
        <div class="pt"><div class="lb">メモ</div><textarea class="inp" data-tmemo="${t.id}" placeholder="気づいたこと・お客様のご要望など">${esc(t.memo)}</textarea></div>
-       <div class="pt row" style="flex-wrap:wrap"><button class="btn ghost" data-addpt="${t.id}" style="flex:1">＋ 確認ポイントを追加</button><button class="btn ghost" data-rmt="${t.id}" style="color:var(--repair)">この対象を削除</button></div>`:''}
+       <div class="pt row" style="flex-wrap:wrap"><button class="btn ghost" data-addpt="${t.id}" style="flex:1">＋ 確認ポイントを追加</button><button class="btn ghost" data-rmt="${t.id}" style="color:var(--repair)">この対象を削除</button></div>
+       <div class="pt"><button class="btn block" data-nextt="${t.id}">${nextLabel(t)} ›</button></div>`:''}
      </div>`}).join('')}
    <div class="sec-title">交換する設備を追加</div>
    <div class="tgt-add">${TYPES.filter(t=>!t.hide).map(t=>`<button data-addt="${t.k}">＋ ${esc(t.name)}<small>${t.points.length}項目</small></button>`).join('')}</div>
@@ -2540,6 +2543,10 @@ function bindCheck(){
   a.querySelectorAll('[data-label]').forEach(el=>el.oninput=()=>{const t=cur.targets.find(x=>x.id===el.dataset.label);t.label=el.value;touch();
     const h=document.querySelector(`[data-tog="${t.id}"]`);if(h)h.childNodes[1].textContent=el.value||TYPE[t.type].name});
   a.querySelectorAll('[data-tmemo]').forEach(el=>el.oninput=()=>{cur.targets.find(x=>x.id===el.dataset.tmemo).memo=el.value;touch()});
+  a.querySelectorAll('[data-nextt]').forEach(b=>b.onclick=()=>{const i=cur.targets.findIndex(x=>x.id===b.dataset.nextt);
+    if(i>=0&&i<cur.targets.length-1){const n=cur.targets[i+1];openT.delete(cur.targets[i].id);openT.add(n.id);renderCheck();
+      const el=a.querySelector('[data-tog="'+n.id+'"]');if(el)el.scrollIntoView({block:'start'})}
+    else{tab='measure';render();scrollTo(0,0)}});
   a.querySelectorAll('[data-rmt]').forEach(b=>b.onclick=()=>{const t=cur.targets.find(x=>x.id===b.dataset.rmt);
     confirmBox('対象を削除','「'+(t.label||TYPE[t.type].name)+'」の確認内容を削除します。','削除',()=>{cur.targets=cur.targets.filter(x=>x!==t);touch();renderCheck()})});
   a.querySelectorAll('[data-addpt]').forEach(b=>b.onclick=()=>addPointDialog(b.dataset.addpt));
@@ -2679,7 +2686,9 @@ function renderMeasure(){
      <button class="btn" data-madd="開口部" style="flex:1">＋ ドア・窓</button>
      <button class="btn" data-madd="設備" style="flex:1">＋ 設備</button>
      <button class="btn sec" data-madd="その他" style="flex:1">＋ その他</button>
-   </div>`;
+   </div>
+   <button class="btn block" id="mnext" style="margin-top:14px">次へ（報告書へ） ›</button>`;
+  $('#mnext').onclick=()=>{tab='report';render();scrollTo(0,0)};
   $('#app').querySelectorAll('[data-madd]').forEach(b=>b.onclick=()=>{const k=b.dataset.madd;const rs=roomNames();
     const m={id:uid(),kind:k,place:'',w:'',d:'',h:'',memo:''};
     if(k==='部屋'){const lr=[...ms].reverse().find(x=>x.kind==='部屋');m.fl=lr&&lr.fl?lr.fl:'1F'}
