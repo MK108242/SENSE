@@ -2078,8 +2078,25 @@ const BOWL_SRC=[
 
 const normModel=v=>String(v||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).split(/[#＃]/)[0].toUpperCase().replace(/[^A-Z0-9]/g,'');
 let USER_BOWLS=[]; // 自分で登録した型番 {model,maker,drain,val}
+function bowlSrcLabel(maker,note,user){
+  note=note||'';
+  if(user)return '自分で登録した値';
+  if(maker==='TOTO')return note.indexOf('LIXIL調査結果')===0?'LIXIL「便器の排水芯一覧表」のTOTO品（LIXIL調査・TOTO公式には未掲載）':'TOTO公式「大便器の排水心一覧」（2026/11）';
+  if(maker==='LIXIL(INAX)'){
+    if(note.indexOf('いいナビ')>=0)return 'LIXIL「いいナビ」で確認（2026/11）';
+    if(note.indexOf('Q&A')>=0)return 'LIXIL公式Q&A「床上排水便器の排水高さ」';
+    return 'LIXIL「便器の排水芯一覧表」（2019年版）';
+  }
+  if(maker==='ジャニス'){
+    if(note.indexOf('床上排水便器 排水高さ一覧')>=0)return 'ジャニス工業「床上排水便器 排水高さ一覧」（公式PDF）';
+    if(note.indexOf('部品カタログ')>=0)return 'ジャニス工業 部品カタログ（便器セット部）';
+    return 'ジャニス工業「便器排水芯一覧」（カタログ2026年4月版）';
+  }
+  if(maker==='パナソニック')return 'パナソニック公式資料（2026.11）';
+  return '';
+}
 function bowlTable(){const out=[];BOWL_SRC.forEach(([maker,drain,val,ms,opts,note])=>ms.forEach(m=>out.push({model:m,maker,drain,val,opts,note,src:'型番表'})));
-  USER_BOWLS.forEach(b=>out.push({...b,src:'登録済み'}));return out}
+  USER_BOWLS.forEach(b=>out.push({...b,src:'登録済み',user:1}));return out}
 function bowlLookup(v,maker){
   const n=normModel(v);if(n.length<2)return {exact:null,cands:[],multi:null};
   let all=bowlTable();
@@ -2108,7 +2125,7 @@ function bowlResultHtml(scope,v){
     const btns=os?os.map((o,i)=>{const sel=picked&&String(curv)===String(o[1]);return `<button class="btn${sel?'':' sec'}" style="margin-top:6px;justify-content:flex-start;text-align:left;${sel?'':'border:2px solid var(--line)'}" data-apply="${esc(scope)}|${esc(exact.model)}|${i}|${esc(exact.maker)}"><span style="white-space:normal">${sel?'✓ 選択中　':''}${esc(o[0])}：<b>${esc(o[1])}mm</b>${off(o)}${sel?'':'　<small style="font-weight:400">タップで反映</small>'}</span></button>`}).join(''):
       `<button class="btn" data-apply="${esc(scope)}|${esc(exact.model)}||${esc(exact.maker)}">排水方式・寸法に反映</button>`;
     return `<div class="bowlres ok"><div>✓ ${esc(exact.model)}：${os?`${esc(exact.maker)}　<b>${esc(exact.drain)}</b>`:line(exact)}<small>（${exact.src}）</small></div>
-    ${os?'<div class="muted" style="margin:6px 0 2px">条件によって値が変わります。当てはまるものを選んでください</div>':''}${exact.note?`<div class="muted" style="margin-top:6px">${esc(exact.note)}</div>`:''}${btns}</div>`;}
+    ${os?'<div class="muted" style="margin:6px 0 2px">条件によって値が変わります。当てはまるものを選んでください</div>':''}${exact.note&&exact.note.indexOf('LIXIL調査結果')!==0?`<div class="muted" style="margin-top:6px">${esc(exact.note)}</div>`:''}${bowlSrcLabel(exact.maker,exact.note,exact.user)?`<div style="margin-top:6px;font-size:12px;color:var(--sub)">出処：${esc(bowlSrcLabel(exact.maker,exact.note,exact.user))}</div>`:''}${btns}</div>`;}
   if(cands.length)return `<div class="bowlres"><div class="muted" style="margin-bottom:8px">候補（タップで選択）</div><div class="chips">${cands.map(b=>
     `<button class="chip" data-cand="${esc(scope)}|${esc(b.model)}">${esc(b.model)}<small style="font-weight:400">　${esc(b.drain)}${esc(b.val)}</small></button>`).join('')}</div></div>`;
   return `<div class="bowlres ng">型番表に見つかりません。実測して入力してください。<br><small>実測後「型番表に登録」で次回から自動表示できます。</small>
@@ -2350,8 +2367,9 @@ function render(){
   ({info:renderInfo,check:renderCheck,measure:renderMeasure,report:renderReport})[tab]();
 }
 
-const APP_VER='v37'; // sw.js の VERSION と同じ値にする
+const APP_VER='v38'; // sw.js の VERSION と同じ値にする
 const NOTES=[ // 更新履歴（新しい順。古いものは消してよい）
+['v38','12/4',['便器の品番を入れたときの結果に、小さく「出処」（TOTO公式・LIXIL・ジャニス等）を表示']],
 ['v37','12/1',['確認ポイントの各設備の一番下（「この対象を削除」の下）に「次へ」ボタンを追加。次の設備があればそこへ、最後の設備なら採寸へ進みます','採寸の一番下にも「次へ（報告書へ）」ボタンを追加']],
 ['v36','11/30',['物件の「構造」をなくし、「工法」だけにしました（報告書も工法のみ）','浴室暖房乾燥機の「天井裏の作業スペース」に、小さな「＋寸法を記入（mm）」ボタンを追加（押すと天井裏の高さを書けます）']],
 ['v35','11/27',['共通を畳めるようにし（入力が終わったら「共通」の見出しを押すと閉じます）、報告書も「共通 → 設備ごと」の順にしました。浴室暖房乾燥機の「取り付け」を必須にしました','浴室暖房乾燥機の壁付けに「壁の強度」「浴室の換気扇」を追加。電源・暖房方式の説明を追記し、「照明スイッチ」の項目を追加しました','浴室暖房乾燥機（天井埋め込み）に「天井裏の作業スペース」「天吊り」「天井の形」を追加し、点検口を必須にしました','確認タブで「共通（搬入・作業環境）」を一番上に移動。共通の確認を先に聞いて漏れを防ぎます','止水栓の「隠蔽」はトイレだけにしました（洗面・水栓からは外しました）。止水栓を複数選択にして「その他」を追加（記入欄付き）。「給水管の種類」の項目は止水栓の「その他」にまとめました（以前の入力は自動で移ります）']],
