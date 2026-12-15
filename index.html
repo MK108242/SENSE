@@ -108,6 +108,7 @@ textarea.inp{min-height:110px;resize:vertical}
 .tbar{display:flex;gap:10px;align-items:center}
 .bowlres{margin-top:12px;padding:14px;border-radius:12px;background:#f3f5f8;font-size:18px}
 .bowlres.ok{background:#eaf5ee;border:2px solid var(--good)}
+.phs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph{display:flex;flex-direction:column;gap:6px;border:1.5px solid var(--line,#d5dae0);border-radius:12px;padding:8px;min-height:150px}.ph img{width:100%;height:140px;object-fit:cover;border-radius:8px;background:#eee}.ph.add{align-items:center;justify-content:center;text-align:center;border-style:dashed;cursor:pointer;font-size:17px}.ph.add small{font-size:13px;color:var(--mut,#68717d)}.phn{font-weight:700;font-size:15px}.phtip{margin-top:10px;font-size:14px;line-height:1.5;color:var(--mut,#68717d);background:#f4f6f8;border-radius:10px;padding:8px 10px}.btn.phdel{min-height:44px;padding:8px;font-size:15px}
 .bowlres.ok .btn{margin-top:10px;width:100%}
 .bowlres.ng{background:#fff6ec;border:2px solid #f0c9a3;font-size:17px}
 .bowlres small{font-size:14px;color:var(--sub)}
@@ -2144,6 +2145,48 @@ function bowlResultHtml(scope,v){
     <button class="btn sec" data-reg="${esc(scope)}" style="margin-top:10px">この品番を型番表に登録</button></div>`;
 }
 const TYPE=Object.fromEntries(TYPES.map(t=>[t.k,t]));
+/* ===== 写真（1設備2枚まで） =====
+   型番がある設備は「型番」と「全体」。型番がないものは、その設備の交換で一番写真が必要な場所。 */
+const PHOTO_SLOTS={
+  toilet:[['型番','便器・タンクの品番シール'],['全体','便器と床・壁まわり']],
+  heater:[['型番','本体の銘板（品番シール）'],['全体','本体と配管・設置場所']],
+  kitchen:[['型番','キャビネット内などの品番シール'],['全体','キッチン全体']],
+  bath:[['型番','ユニットバスの品番シール（在来浴室は出入口まわり）'],['全体','浴室の中全体']],
+  wash:[['型番','洗面台の品番シール'],['全体','洗面台と給排水まわり']],
+  aircon:[['型番','室内機の銘板'],['室外機','室外機と配管・設置場所']],
+  hood:[['型番','フード内の銘板'],['全体','フードとダクト・壁まわり']],
+  dishwasher:[['型番','扉まわりの品番シール'],['設置場所','設置場所とシンク下の配管']],
+  faucet:[['型番','水栓本体の刻印・シール'],['取付部','水栓の取付部と給水・止水栓']],
+  bathdryer:[['型番','本体の銘板'],['天井まわり','本体と点検口・天井まわり']],
+  other:[['一番大事なところ','交換で一番確認が必要な場所'],['全体','設備の全体']]
+};
+// 2枚とは別に、細かい部分はスマホのカメラで撮っておくよう案内する（アプリには入れない）
+const PHOTO_DETAIL={
+  toilet:'止水栓・給水管、便器と床の境目（排水まわり）、コンセント、入口の段差',
+  heater:'配管の接続部、ガス管、リモコン、本体のまわりのすき間',
+  kitchen:'シンク下の給排水、ガス栓・コンセント、壁と床の状態',
+  bath:'出入口の段差・ドア枠、水栓・給湯、換気扇、天井点検口の中',
+  wash:'給排水管・止水栓、コンセント、床と壁の状態',
+  aircon:'配管の穴、コンセント、室外機の置き場所と配管の通り道',
+  hood:'ダクトの接続部、コンセント、壁・天井の取付部',
+  dishwasher:'給排水の分岐、コンセント、シンク下',
+  faucet:'止水栓、取付穴まわり、シンク下の配管',
+  bathdryer:'点検口の中（天井裏）、電源・スイッチ、換気ダクト',
+  other:'取付部、配管・配線のつなぎ目'
+};
+const photoSlots=t=>PHOTO_SLOTS[t.type]||PHOTO_SLOTS.other;
+let phDelArm=null;
+function photoHtml(t){const ph=t.photos||[];
+  return `<div class="pt"><div class="lb">写真（2枚まで・報告書に入ります）</div><div class="phs">${photoSlots(t).map(([n,d],i)=>ph[i]?
+    `<div class="ph"><img src="${ph[i]}" alt=""><div class="phn">${esc(n)}</div><button class="btn ghost phdel" data-phdel="${t.id}|${i}">${phDelArm===t.id+'|'+i?'もう一度押すと消します':'写真を消す'}</button></div>`:
+    `<label class="ph add"><input type="file" accept="image/*" data-ph="${t.id}|${i}" hidden><b>＋ ${esc(n)}</b><small>${esc(d)}</small></label>`).join('')}</div>
+    <div class="phtip">📷 細かい部分は、この2枚とは別にスマホのカメラで撮っておいてください（アプリには入りません）<br>例：${esc(PHOTO_DETAIL[t.type]||PHOTO_DETAIL.other)}</div></div>`}
+// 撮った写真は長い辺1280pxのJPEGに縮めて保存（1枚およそ150〜300KB）
+function shrinkPhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const loadImg=src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});
 const PROP_TYPES=['戸建','マンション','アパート','店舗','事務所','その他'];
 const METHOD_OTHER='その他（自由入力）';
 const METHODS=[
@@ -2381,8 +2424,9 @@ function render(){
   ({info:renderInfo,check:renderCheck,measure:renderMeasure,report:renderReport})[tab]();
 }
 
-const APP_VER='v40'; // sw.js の VERSION と同じ値にする
+const APP_VER='v41'; // sw.js の VERSION と同じ値にする
 const NOTES=[ // 更新履歴（新しい順。古いものは消してよい）
+['v41','12/15',['設備ごとに写真を2枚まで入れられるように（トイレなどは型番と全体）。報告書にも入ります','写真の下に、細かい部分を別に撮っておく場所の例を表示']],
 ['v40','12/15',['便器品番の出処を品番ごとに表示（LIXIL一覧表・いいナビ・TOTO公式などの資料名）','LIXIL TWC-3（簡易水洗）に排水芯430mmを追加']],
 ['v39','12/14',['レンジフードに「ファンの交換内容（シロッコ→シロッコ など）」を追加']],
 ['v38','12/4',['便器の品番を入れたときの結果に、小さく「出処」（TOTO公式・LIXIL・ジャニス等）を表示']],
@@ -2556,6 +2600,7 @@ function renderCheck(){
      ${op?`<div class="pt"><div class="lb">場所・呼び名</div><div class="tbar"><input class="inp" data-label="${t.id}" value="${esc(t.label)}" placeholder="例：1Fトイレ"></div></div>
        ${pointsOf(t).map(p=>pointHtml(t.id,p,t.ans[p.id])).join('')}
        <div class="pt"><div class="lb">メモ</div><textarea class="inp" data-tmemo="${t.id}" placeholder="気づいたこと・お客様のご要望など">${esc(t.memo)}</textarea></div>
+       ${photoHtml(t)}
        <div class="pt row" style="flex-wrap:wrap"><button class="btn ghost" data-addpt="${t.id}" style="flex:1">＋ 確認ポイントを追加</button><button class="btn ghost" data-rmt="${t.id}" style="color:var(--repair)">この対象を削除</button></div>
        <div class="pt"><button class="btn block" data-nextt="${t.id}">${nextLabel(t)} ›</button></div>`:''}
      </div>`}).join('')}
@@ -2584,6 +2629,11 @@ function bindCheck(){
   a.querySelectorAll('[data-rmt]').forEach(b=>b.onclick=()=>{const t=cur.targets.find(x=>x.id===b.dataset.rmt);
     confirmBox('対象を削除','「'+(t.label||TYPE[t.type].name)+'」の確認内容を削除します。','削除',()=>{cur.targets=cur.targets.filter(x=>x!==t);touch();renderCheck()})});
   a.querySelectorAll('[data-addpt]').forEach(b=>b.onclick=()=>addPointDialog(b.dataset.addpt));
+  a.querySelectorAll('[data-ph]').forEach(el=>el.onchange=async()=>{const [tid,i]=el.dataset.ph.split('|'),t=cur.targets.find(x=>x.id===tid),f=el.files&&el.files[0];if(!t||!f)return;
+    try{const d=await shrinkPhoto(f);t.photos=t.photos||[];t.photos[+i]=d;touch();renderCheck();toast('写真を入れました')}catch(e){toast('写真を読み込めませんでした')}});
+  a.querySelectorAll('[data-phdel]').forEach(b=>b.onclick=()=>{const k=b.dataset.phdel,[tid,i]=k.split('|'),t=cur.targets.find(x=>x.id===tid);if(!t)return;
+    if(phDelArm!==k){phDelArm=k;renderCheck();setTimeout(()=>{if(phDelArm===k){phDelArm=null;renderCheck()}},4000);return}
+    phDelArm=null;if(t.photos){t.photos[+i]=null;if(!t.photos.some(Boolean))delete t.photos}touch();renderCheck();toast('写真を消しました')});
   bindExtra(a);
 }
 const normDim=v=>String(v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[／]/g,'/').replace(/[ｍＭmM]{2}/g,'').replace(/(\d)[\s　]+(?=\d)/g,'$1/').replace(/[・･、,，;；]|と/g,'/').replace(/[~～\-ー－]/g,'〜').replace(/\s+/g,'');
@@ -2781,11 +2831,13 @@ function toZumen(s){
   floors.sort((a,b)=>FLS.indexOf(a.n)-FLS.indexOf(b.n));
   return {rooms,floors,warn,uid:uidz};
 }
+// 図面アプリへ渡すファイルには写真を入れない（軽くするため。写真は報告書に入る）
+const noPhotos=s=>({...s,targets:(s.targets||[]).map(t=>{const o={...t};delete o.photos;return o})});
 function caseFile(s){
   const z=toZumen(s);
   return {data:{v:4,floors:z.floors.length?z.floors:[{n:'1F',rooms:[]}],fi:0,uid:z.uid+10,north:0,
     meta:{shop:'',staff:s.surveyor||'',cust:''},
-    case:{app:'genchi-chousa',v:1,av:APP_VER,spec:specFor(s),code:s.code||'',custNo:s.custNo||'',seq:s.seq||'',title:s.title||'',date:s.date||'',exportedAt:stamp(new Date()),rev:s.rev||0,survey:s}},warn:z.warn,rooms:z.rooms.length};
+    case:{app:'genchi-chousa',v:1,av:APP_VER,spec:specFor(s),code:s.code||'',custNo:s.custNo||'',seq:s.seq||'',title:s.title||'',date:s.date||'',exportedAt:stamp(new Date()),rev:s.rev||0,survey:noPhotos(s)}},warn:z.warn,rooms:z.rooms.length};
 }
 async function bumpRev(){clearTimeout(saveTimer);if(!cur.rev||(cur.repAt&&cur.updatedAt>cur.repAt))cur.rev=(cur.rev||0)+1;cur.repAt=Date.now()+1;await Store.put(cur);setStat('保存済み')}
 async function sendToOffice(qr){
@@ -3068,6 +3120,12 @@ async function buildReportK(s,opt,K){
     for(const t of s.targets){
       table('【'+(t.label||TYPE[t.type].name)+'】',pointsOf(t),t.ans);
       if(t.memo){y+=6;para('メモ',t.memo)}
+      if(t.photos&&t.photos.some(Boolean)){const sl=photoSlots(t),gap=20,bw=(W-gap)/2,bh=400;ensure(bh+60);y+=6;
+        for(let i=0;i<2;i++){const src=t.photos[i];if(!src)continue;const im=await loadImg(src),x=MG+i*(bw+gap);
+          ctx.fillStyle='#f4f5f7';ctx.fillRect(x,y,bw,bh);ctx.strokeStyle='#d5dae0';ctx.lineWidth=1.5;ctx.strokeRect(x,y,bw,bh);
+          if(im){const k=Math.min(bw/im.naturalWidth,bh/im.naturalHeight),iw=im.naturalWidth*k,ih=im.naturalHeight*k;ctx.drawImage(im,x+(bw-iw)/2,y+(bh-ih)/2,iw,ih)}
+          txt('写真：'+sl[i][0],x,y+bh+8,22,700,'#4a525c')}
+        y+=bh+44}
       y+=18}
   }
 
