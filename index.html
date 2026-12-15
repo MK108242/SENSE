@@ -1588,9 +1588,10 @@ const COMMON=[
 ];
 /* ===== 便器品番 → 排水芯 型番表 =====
    [メーカー, 排水方式, 排水芯(mm), [品番...], 選択肢(任意)[[ラベル,値,差(任意)]...], 備考]
-   出典：TOTO「大便器の排水心一覧【床排水】【壁排水】」（2026/11受領）／LIXIL「便器の排水芯一覧表」（2019年版）。
+   出典：TOTO「大便器の排水心一覧【床排水】【壁排水】」（2026/11受領）／LIXIL「便器の排水芯一覧表」。
    パナソニック旧CH系（販売終了品）は同社公式資料（2026.11.11更新）。シャワレインA（CH4632□・4635□）は資料に385/380の食い違いがあったが、同社回答（2026.11.25）で380mmと確定（385は誤記）。ジャニスは同社公式「便器排水芯一覧」（2026年4月版／C910のみ2020年版）。
-   LIXIL壁排水は LIXIL Q&A「床上排水便器の排水高さ」と「交換できるくん」解説ページ掲載の値（備考に明記）。 */
+   LIXIL壁排水は LIXIL Q&A「床上排水便器の排水高さ」とLIXIL「いいナビ」で確認した値（備考に明記）。
+   LIXIL床排水は「便器の排水芯一覧表」（3ページ版・4ページ版〈INAX・TOTO対比、管理番号00081-012〉）と「いいナビ」。 */
 const BOWL_SRC=[
 ["TOTO","床排水","490/435",["C14","C14H","C14HS","C14R","C14RS"],[["隅付タンク・平付タンク","490"],["フラッシュバルブ","435"]],""],
 ["TOTO","床排水","355/305",["C21","C21C","C21CR","C21N","C21R","C21S"],[["隅付タンク・平付タンク","355"],["フラッシュバルブ","305"]],"S536とのセットは洗浄管により320㎜の場合もあります。"],
@@ -1994,7 +1995,7 @@ const BOWL_SRC=[
 ["LIXIL(INAX)","床排水","295/380",["C-5U"],[["タンク指定なし","295"],["平付，隅付タンク","380"]],""],
 ["LIXIL(INAX)","床排水","295/380",["C-51"],[["タンク指定なし","295"],["平付，隅付タンク","380"]],""],
 ["LIXIL(INAX)","床排水","320/350",["C-54"],[["'75年以前・T-150とセットされたタイプ","320"],["標準","350"]],""],
-["LIXIL(INAX)","床排水","340/360/380/400/420/460/480",["TWC-3"],[["CF-3BTW使用","340/360/380"],["CF-3ATW使用","400/420/460/480"]],""],
+["LIXIL(INAX)","床排水","340/360/380/400/420/430/460/480",["TWC-3"],[["CF-3BTW使用","340/360/380"],["CF-3ATW使用","400/420/430/460/480"]],"430mmは一覧表の行に記載（表の注記には430の記載なし）"],
 ["LIXIL(INAX)","床排水","355/375",["C-111T"],[["隅付タンク","355"],["平付タンク","375"]],""],
 ["LIXIL(INAX)","床排水","370/400",["C-4"],[["隅付タンク","370"],["平付タンク","400"]],""],
 ["LIXIL(INAX)","床排水","370/400",["C-4U"],[["隅付タンク","370"],["平付タンク","400"]],""],
@@ -2079,14 +2080,24 @@ const BOWL_SRC=[
 
 const normModel=v=>String(v||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).split(/[#＃]/)[0].toUpperCase().replace(/[^A-Z0-9]/g,'');
 let USER_BOWLS=[]; // 自分で登録した型番 {model,maker,drain,val}
-function bowlSrcLabel(maker,note,user){
+// LIXIL「便器の排水芯一覧表」原本（3ページ版）で品番と排水芯の値を照合できた品番（2026/12/14）
+const LIXIL_ORIG=new Set(["SUC-1217E","SUC-088C","SUC-0812C","DC-1080S","DC-1180S","DC-1280S","DC-1480S","DC-1580S","DC-1880S","DC-2280S","DC-2480S","DC-2580S","DC-2880S","DC-3580S","DC-3880S","DC-4580S","DC-4880S","DC-750S","DC-7512S","GBC-140S(120)","GBC-150S(120)","GBC-240S(120)","GBC-340SU(120)","GBC-540SU(120)","GBC-A10H(120)","YBC-G20H(120)","GBC-S11H(120)","YBC-S20H(120)","GBC-Z10HU(120)","YBC-ZA10H(120)","SUC-085E","GBC-250S(120)","GBC-340S(120)","BC-110S","BC-110SU","BC-160S","BC-170S","BC-181S","BC-260S","BC-270S","BC-600S","C-100S","C-180S","C-600S","C-77S","C-77ST","C-77STU","C-77SU","C-82S","C-89S","C-89SD","C-LN-S","DC-1890S","DC-2890S","DC-3890S","DC-4890S","DC-650S","DC-680S","DC-850S","DC-8512S","DC-851S","DC-880S","DC-8812S","DC-881S","GBC-110ST","GBC-110STU","GBC-220S","GBC-220SK","GBC-320S","GBC-320SU","GBC-320SX","GBC-320SXU","GBC-370SX","GBC-370SXU","GBC-371SU","GBC-500S","GBC-500SU","GBC-540SYU(200)","GBC-900S","GBC-901S","GBC-901SU","GBC-A10S","GBC-B10S","GBC-B10SU","YBC-CL10H(200)","YBC-CL10S","YBC-CH10H(200)","YBC-CH10S","GBC-E11S","GBC-G10S","YBC-G20S","BC-P10S","BC-P20S","GBC-R10S","GBC-S11HY(200)","GBC-S11S","GBC-S12HY(200)","GBC-S12ST","YBC-S20S","YBC-S20ST","YBC-S30S","YBC-S30ST","GBC-Z10ST","GBC-Z10SU","GBC-ZA10S","YBC-ZA10H(200)","YBC-ZA20S","YBC-BA20S","YBC-BL10S","C-83S","GBC-320S(245)","C-P15SK","C-P25S","BC-951SK","C-P145S","C-5FT","C-44SU","C-54S","C-54SU","SC-10","SC-20","C-20S","C-44S","NC-99","NC-99SU","C-44","C-44ST","C-56K","BC-P112SA","TWC-1ANB","TWC-1BNB","TWC-2ANB","TWC-2BNB","SC-30","C-9111SD","DC-9511SD","DC-9811SD","BC-120S","GBC-120SU","GBC-130SU","C-5","C-5R","C-5U","C-51","C-54","TWC-3","C-13R","C-P13S","C-P143S","C-P141S","C-18","C-18S"]);
+const LIXIL_4P=new Set(["YBC-CL10H(120)","YBC-S30H(120)","YBC-ZA20H(120)","BC-P110S","BC-P110SA","BC-110S", "BC-110SU", "BC-120S", "BC-160S", "BC-170S", "BC-181S", "BC-260S", "BC-270S", "BC-3591S", "BC-3891S", "BC-4591S", "BC-4891S", "BC-600S", "BC-950S", "BC-951S", "BC-951SK", "BC-J21MS", "BC-J21S", "BC-J22MS", "BC-J22S", "BC-P10S", "BC-P10SM", "BC-P10SML", "BC-P11S", "BC-P20S", "BC-P20SM", "BC-P20SML", "C-100S", "C-111M", "C-111T", "C-13", "C-13R", "C-18", "C-180S", "C-18S", "C-19", "C-20S", "C-35", "C-35K", "C-4", "C-43", "C-44", "C-44S", "C-44ST", "C-44SU", "C-4R", "C-4RSM", "C-4U", "C-5", "C-51", "C-54", "C-54S", "C-54SU", "C-56K", "C-5FT", "C-5K", "C-5KR", "C-5KRSM", "C-5R", "C-5RT", "C-5RTSM", "C-5U", "C-600S", "C-77S", "C-77ST", "C-77STU", "C-77SU", "C-82S", "C-83S", "C-89S", "C-89SD", "C-9111SD", "C-LN-S", "C-P13S", "C-P141S", "C-P141SM", "C-P143S", "C-P145S", "C-P15SK", "C-P15ST", "C-P15STU", "C-P15STUM", "C-P15STUML", "C-P15SU", "C-P25S", "C-P25SM", "C-P25SML", "DC-1080S", "DC-1180S", "DC-1280S", "DC-1480S", "DC-1580S", "DC-1880S", "DC-1890S", "DC-2280S", "DC-2480S", "DC-2580S", "DC-2880S", "DC-2890S", "DC-3580S", "DC-3590S", "DC-3590XS", "DC-3590XSU", "DC-3880S", "DC-3890S", "DC-3890XS", "DC-3890XSU", "DC-4580S", "DC-4590S", "DC-4590XSU", "DC-4880S", "DC-4890S", "DC-4890XSU", "DC-650S", "DC-680S", "DC-750S", "DC-7512S", "DC-850S", "DC-8512S", "DC-851S", "DC-880S", "DC-8812S", "DC-881S", "DC-9511SD", "DC-9811SD", "GBC-110ST", "GBC-110STU", "GBC-120SU", "GBC-130SU", "GBC-140S(120)", "GBC-150S(120)", "GBC-220S", "GBC-220SK", "GBC-240S(120)", "GBC-250S(120)", "GBC-320S", "GBC-320S(245)", "GBC-320SU", "GBC-320SX", "GBC-320SXU", "GBC-340S(120)", "GBC-340SU(120)", "GBC-370SX", "GBC-370SXU", "GBC-371SU", "GBC-500S", "GBC-500SU", "GBC-540SU(120)", "GBC-540SYU(200)", "GBC-900S", "GBC-901S", "GBC-901SU", "GBC-A10H(120)", "GBC-A10S", "GBC-B10S", "GBC-B10SU", "GBC-BA10S", "GBC-D11MS", "GBC-D11S", "GBC-E11S", "GBC-G10S", "GBC-R10S", "GBC-S11H(120)", "GBC-S11HY(200)", "GBC-S11S", "GBC-S12H(120)", "GBC-S12HY(200)", "GBC-S12S", "GBC-S12ST", "GBC-S20S", "GBC-S20ST", "GBC-Z10HU(120)", "GBC-Z10ST", "GBC-Z10SU", "GBC-ZA10S", "GDS-587SA1", "GDS-H1K", "GDS-H1S", "GSC-0800", "GSC-0881L(R)", "GSUCI-0800", "GSUCI-0881L(R)", "NC-99", "NC-99SU", "SC-10", "SC-20", "SC-30", "SUC-0812C", "SUC-085E", "SUC-088C", "SUC-1217E", "TWC-1ANB", "TWC-1BNB", "TWC-2ANB", "TWC-2BNB", "TWC-3", "YBC-110STU", "YBC-220SK", "YBC-A10H(120)", "YBC-A10S", "YBC-BA10S", "YBC-BA20S", "YBC-BL10S", "YBC-CH10S", "YBC-CL10S", "YBC-G20S", "YBC-Z10ST", "YBC-ZA10S", "YBC-ZA20S", "YDS-H1S"]);
+const LIXIL_NAVI2=new Set(["BC-110ST", "BC-110STU", "BC-220S", "BC-220SK", "BC-320S", "BC-320SU", "BC-320SXU", "BC-370SX", "BC-370SXU", "BC-371SU", "BC-900S", "BC-901S", "BC-120SU", "BC-130SU", "BC-320S(245)", "GBC-ZA10H(120)", "YBC-ZA20H(200)"]);
+const LIXIL_SUP=new Set(["YDS-H2K", "YDS-H2S", "BC-P110SMA", "BC-P110SMLA"]);
+function bowlSrcLabel(maker,note,user,model){
   note=note||'';
   if(user)return '自分で登録した値';
-  if(maker==='TOTO')return note.indexOf('LIXIL調査結果')===0?'LIXIL「便器の排水芯一覧表」のTOTO品（LIXIL調査・TOTO公式には未掲載）':'TOTO公式「大便器の排水心一覧」（2026/11）';
+  if(maker==='TOTO')return note.indexOf('LIXIL調査結果')===0?'LIXIL「便器の排水芯一覧表」のTOTO欄（LIXIL調査）・TOTO公式一覧には未掲載・TOTO営業の調査待ち':'TOTO公式「大便器の排水心一覧」（2026/11）';
   if(maker==='LIXIL(INAX)'){
     if(note.indexOf('いいナビ')>=0)return 'LIXIL「いいナビ」で確認（2026/11）';
     if(note.indexOf('Q&A')>=0)return 'LIXIL公式Q&A「床上排水便器の排水高さ」';
-    return 'LIXIL「便器の排水芯一覧表」（2019年版）';
+    if(LIXIL_4P.has(model)||LIXIL_ORIG.has(model))return 'LIXIL「便器の排水芯一覧表」で確認';
+    if(LIXIL_NAVI2.has(model))return 'LIXIL「いいナビ」で確認（2026/12）';
+    if(model==='BC-320SX')return 'LIXIL「便器の排水芯一覧表」のGBC-320SX（同じ便器のG付き品番）で確認';
+    if(model==='YDS-H1K')return 'LIXIL公式（取扱説明書ページ「排水芯120mm対応」）で確認';
+    if(LIXIL_SUP.has(model))return 'LIXIL一覧表の同系品番から補った値・この品番の公式値は未確認';
+    return '出典を確認中';
   }
   if(maker==='ジャニス'){
     if(note.indexOf('床上排水便器 排水高さ一覧')>=0)return 'ジャニス工業「床上排水便器 排水高さ一覧」（公式PDF）';
@@ -2126,7 +2137,7 @@ function bowlResultHtml(scope,v){
     const btns=os?os.map((o,i)=>{const sel=picked&&String(curv)===String(o[1]);return `<button class="btn${sel?'':' sec'}" style="margin-top:6px;justify-content:flex-start;text-align:left;${sel?'':'border:2px solid var(--line)'}" data-apply="${esc(scope)}|${esc(exact.model)}|${i}|${esc(exact.maker)}"><span style="white-space:normal">${sel?'✓ 選択中　':''}${esc(o[0])}：<b>${esc(o[1])}mm</b>${off(o)}${sel?'':'　<small style="font-weight:400">タップで反映</small>'}</span></button>`}).join(''):
       `<button class="btn" data-apply="${esc(scope)}|${esc(exact.model)}||${esc(exact.maker)}">排水方式・寸法に反映</button>`;
     return `<div class="bowlres ok"><div>✓ ${esc(exact.model)}：${os?`${esc(exact.maker)}　<b>${esc(exact.drain)}</b>`:line(exact)}<small>（${exact.src}）</small></div>
-    ${os?'<div class="muted" style="margin:6px 0 2px">条件によって値が変わります。当てはまるものを選んでください</div>':''}${exact.note&&exact.note.indexOf('LIXIL調査結果')!==0?`<div class="muted" style="margin-top:6px">${esc(exact.note)}</div>`:''}${bowlSrcLabel(exact.maker,exact.note,exact.user)?`<div style="margin-top:6px;font-size:12px;color:var(--sub)">出処：${esc(bowlSrcLabel(exact.maker,exact.note,exact.user))}</div>`:''}${btns}</div>`;}
+    ${os?'<div class="muted" style="margin:6px 0 2px">条件によって値が変わります。当てはまるものを選んでください</div>':''}${exact.note&&exact.note.indexOf('LIXIL調査結果')!==0?`<div class="muted" style="margin-top:6px">${esc(exact.note)}</div>`:''}${bowlSrcLabel(exact.maker,exact.note,exact.user,exact.drain==='床排水'?exact.model:'')?`<div style="margin-top:6px;font-size:12px;color:var(--sub)">出処：${esc(bowlSrcLabel(exact.maker,exact.note,exact.user,exact.drain==='床排水'?exact.model:''))}</div>`:''}${btns}</div>`;}
   if(cands.length)return `<div class="bowlres"><div class="muted" style="margin-bottom:8px">候補（タップで選択）</div><div class="chips">${cands.map(b=>
     `<button class="chip" data-cand="${esc(scope)}|${esc(b.model)}">${esc(b.model)}<small style="font-weight:400">　${esc(b.drain)}${esc(b.val)}</small></button>`).join('')}</div></div>`;
   return `<div class="bowlres ng">型番表に見つかりません。実測して入力してください。<br><small>実測後「型番表に登録」で次回から自動表示できます。</small>
@@ -2370,8 +2381,9 @@ function render(){
   ({info:renderInfo,check:renderCheck,measure:renderMeasure,report:renderReport})[tab]();
 }
 
-const APP_VER='v39'; // sw.js の VERSION と同じ値にする
+const APP_VER='v40'; // sw.js の VERSION と同じ値にする
 const NOTES=[ // 更新履歴（新しい順。古いものは消してよい）
+['v40','12/15',['便器品番の出処を品番ごとに表示（LIXIL一覧表・いいナビ・TOTO公式などの資料名）','LIXIL TWC-3（簡易水洗）に排水芯430mmを追加']],
 ['v39','12/14',['レンジフードに「ファンの交換内容（シロッコ→シロッコ など）」を追加']],
 ['v38','12/4',['便器の品番を入れたときの結果に、小さく「出処」（TOTO公式・LIXIL・ジャニス等）を表示']],
 ['v37','12/1',['確認ポイントの各設備の一番下（「この対象を削除」の下）に「次へ」ボタンを追加。次の設備があればそこへ、最後の設備なら採寸へ進みます','採寸の一番下にも「次へ（報告書へ）」ボタンを追加']],
