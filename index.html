@@ -2446,8 +2446,9 @@ function render(){
   ({info:renderInfo,check:renderCheck,measure:renderMeasure,report:renderReport})[tab]();
 }
 
-const APP_VER='v42'; // sw.js の VERSION と同じ値にする
+const APP_VER='v43'; // sw.js の VERSION と同じ値にする
 const NOTES=[ // 更新履歴（新しい順。古いものは消してよい）
+['v43','12/18',['報告書の見た目を整理（表は横線だけ、答えごとの枠をやめて表に）','注意の行は「▲注意」＋薄い灰色の背景にして、白黒コピーでも分かるように']],
 ['v42','12/16',['キッチン：壁の長さ、200V用の分電盤の空き、床下点検口、コンセント、窓を追加','浴室：天井点検口、窓の種類・位置（全窓など）と寸法（幅・高さ・浴室の床から／脱衣所の床から窓の下端まで・両わき・奥行）、出入口の幅、浴槽の穴の数、給湯器の種類、給水・給湯管、手すりを追加']],
 ['v41','12/15',['設備ごとに写真を2枚まで入れられるように（トイレなどは型番と全体）。報告書にも入ります','写真の下に、細かい部分を別に撮っておく場所の例を表示']],
 ['v40','12/15',['便器品番の出処を品番ごとに表示（LIXIL一覧表・いいナビ・TOTO公式などの資料名）','LIXIL TWC-3（簡易水洗）に排水芯430mmを追加']],
@@ -3073,53 +3074,45 @@ async function buildReportK(s,opt,K){
     y=MG+10;
   }
   function ensure(h){if(y+h>BOTTOM){newPage();return true}return false}
-  function section(t){ensure(130);y+=18;ctx.fillStyle='#b85c14';ctx.fillRect(MG,y,10,46);ctx.font=font(36,700);ctx.fillStyle='#1d2329';ctx.fillText(t,MG+26,y+3);y+=68}
+  function hline(yy,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(MG,yy);ctx.lineTo(MG+W,yy);ctx.stroke()}
+  function section(t){ensure(130);y+=22;ctx.font=font(34,700);ctx.fillStyle='#1d2329';ctx.fillText(t,MG,y);y+=50;hline(y,'#9aa1a9',1.5);y+=20}
   function txt(t,x,yy,sz,w,col){ctx.font=font(sz,w);ctx.fillStyle=col||'#1d2329';ctx.fillText(t,x,yy)}
   function para(label,text){if(!text)return;ctx.font=font(26);const ls=wrap(ctx,text,W-28);ensure(50+Math.min(ls.length,3)*40);
     txt(label,MG,y+4,22,700,'#68717d');y+=38;ls.forEach(l=>{ensure(40);txt(l,MG+14,y,26);y+=40});y+=10}
   // 確認ポイント：2列のカード（確認できた項目を大きく、未確認は1行にまとめる）
   function table(title,pts,ans){
-    const gap=14,cw=(W-gap)/2;const cells=[],unk=[];
+    const cells=[],unk=[];
     for(const p of pts){const v=ans[p.id];const done=isDone(p,ans),req=rq(p,ans);
       if(!done&&!req){unk.push(p.label);continue}
       const t=valText(p,ans);cells.push({l:p.label,t:t||'未測',warn:(Array.isArray(v)?v:[v]).some(isWarn),miss:!t})}
     if(!cells.length&&!(opt.unchecked&&unk.length))return;
-    const head=()=>{ctx.fillStyle='#2c3a4b';ctx.fillRect(MG,y,W,56);txt(title,MG+18,y+10,30,700,'#fff');y+=56+12};
-    const prep=(c,w)=>{ctx.font=font(28,600);const ls=wrap(ctx,c.t,w-40);ctx.font=font(20,700);const nl=wrap(ctx,c.l,w-(c.warn?100:40));return {c,w,ls,nl}};
-    const draw=(o,x,h)=>{const c=o.c;
-      ctx.fillStyle=c.warn?'#fdf0ee':c.miss?'#fff7e6':'#fff';ctx.fillRect(x,y,o.w,h);
-      ctx.strokeStyle='#d5dae0';ctx.lineWidth=1.5;ctx.strokeRect(x,y,o.w,h);
-      ctx.fillStyle=c.warn?'#c0392b':c.miss?'#d98e04':'#2c3a4b';ctx.fillRect(x,y,8,h);
-      o.nl.forEach((l,k)=>txt(l,x+24,y+12+k*26,20,700,'#68717d'));
-      const vy=y+12+o.nl.length*26+6;
-      o.ls.forEach((l,k)=>txt(l,x+24,vy+k*36,28,600,c.warn?'#c0392b':c.miss?'#a86500':'#1d2329'));
-      if(c.warn){ctx.font=font(20,700);ctx.fillStyle='#c0392b';ctx.textAlign='right';ctx.fillText('注意',x+o.w-16,y+12);ctx.textAlign='left'}};
-    const hOf=o=>12+o.nl.length*26+6+o.ls.length*36+16;
-    const place=os=>{const h=Math.max(...os.map(hOf));if(ensure(h+12))head();let x=MG;os.forEach(o=>{draw(o,x,h);x+=o.w+gap});y+=h+12};
-    ensure(220);head();
-    let pend=null;
-    for(const c of cells){
-      const half=prep(c,cw);const wide=c.warn||half.ls.length>1||half.nl.length>2;
-      if(wide){const full=prep(c,W);if(pend){place([pend]);pend=null}place([full])}
-      else if(pend){place([pend,half]);pend=null}
-      else pend=half}
-    if(pend)place([pend]);
+    // 表は横の細い罫線だけ。項目名は左・グレー、答えは左揃え。注意は▲と赤い太字、行に薄い灰色（白黒印刷でも分かるように）
+    const LW=Math.round(W*.36),VX=MG+LW+20,VW=W-LW-20;
+    const head=()=>{txt(title.replace(/[【】]/g,''),MG,y+4,30,700,'#1d2329');y+=46;hline(y,'#1d2329',2);};
+    ensure(180);head();
+    for(const c of cells){ctx.font=font(22,600);const nl=wrap(ctx,c.l,LW);ctx.font=font(26,c.warn?700:600);const ls=wrap(ctx,(c.warn?'▲注意　':'')+c.t,VW);
+      const h=Math.max(nl.length*30,ls.length*36)+22;
+      if(ensure(h))head();
+      if(c.warn){ctx.fillStyle='#efefef';ctx.fillRect(MG,y+1,W,h-2)}
+      nl.forEach((l,k)=>txt(l,MG,y+14+k*30,22,600,'#5a636e'));
+      ls.forEach((l,k)=>txt(l,VX,y+11+k*36,26,c.warn?700:600,c.warn?'#c0392b':c.miss?'#a86500':'#1d2329'));
+      y+=h;hline(y,'#dde1e6',1)}
+    y+=12;
     if(opt.unchecked&&unk.length){ctx.font=font(22);const ls=wrap(ctx,'未確認：'+unk.join('、'),W-28);ensure(ls.length*32+16);
-      ls.forEach(l=>{txt(l,MG+6,y,22,400,'#7a828c');y+=32});y+=10}
+      ls.forEach(l=>{txt(l,MG,y,22,400,'#7a828c');y+=32});y+=10}
   }
+
 
   newPage();
   ctx.font=font(54,700);ctx.fillStyle='#1d2329';ctx.fillText('現地調査報告書',MG,y+6);ctx.font=font(28,700);ctx.fillStyle='#68717d';ctx.textAlign='right';ctx.fillText('第'+(s.rev||1)+'版',PW-MG,y+28);ctx.textAlign='left';y+=96;
   const info=[['案件名',s.title],['管理番号',s.code],['調査日',s.date],['調査担当者',s.surveyor],['物件種別',s.propType],['築年数',s.age?s.age+'年':''],['階数・調査階',s.floors]];
-  const colW=W/2,rowH=64;ctx.strokeStyle='#cfd4db';ctx.lineWidth=1.5;
+  const colW=W/2,rowH=58;hline(y,'#1d2329',2);
   for(let i=0;i<info.length;i+=2){
-    for(let j=0;j<2;j++){if(!info[i+j])continue;const [k,v]=info[i+j];const x=MG+j*colW;
-      ctx.fillStyle='#f1f3f6';ctx.fillRect(x,y,200,rowH);ctx.strokeRect(x,y,colW,rowH);ctx.beginPath();ctx.moveTo(x+200,y);ctx.lineTo(x+200,y+rowH);ctx.stroke();
-      txt(k,x+14,y+19,22,700,'#4a525c');ctx.font=font(26,600);let vv=String(v||'—');while(ctx.measureText(vv).width>colW-230&&vv.length>1)vv=vv.slice(0,-1);txt(vv,x+216,y+16,26,600)}
-    y+=rowH}
+    for(let j=0;j<2;j++){if(!info[i+j])continue;const [k,v]=info[i+j];const x=MG+j*colW+(j?24:0);
+      txt(k,x,y+17,22,600,'#5a636e');ctx.font=font(26,600);let vv=String(v||'—');while(ctx.measureText(vv).width>colW-230&&vv.length>1)vv=vv.slice(0,-1);txt(vv,x+176,y+14,26,600)}
+    y+=rowH;hline(y,'#dde1e6',1)}
   {const mv=s.method===METHOD_OTHER?(s.methodOther||''):(s.method||'');
-    ctx.fillStyle='#f1f3f6';ctx.fillRect(MG,y,200,rowH);ctx.strokeRect(MG,y,W,rowH);ctx.beginPath();ctx.moveTo(MG+200,y);ctx.lineTo(MG+200,y+rowH);ctx.stroke();
-    txt('工法',MG+14,y+19,22,700,'#4a525c');ctx.font=font(26,600);let vv=String(mv||'—');while(ctx.measureText(vv).width>W-230&&vv.length>1)vv=vv.slice(0,-1);txt(vv,MG+216,y+16,26,600);y+=rowH}
+    txt('工法',MG,y+17,22,600,'#5a636e');ctx.font=font(26,600);let vv=String(mv||'—');while(ctx.measureText(vv).width>W-200&&vv.length>1)vv=vv.slice(0,-1);txt(vv,MG+176,y+14,26,600);y+=rowH;hline(y,'#dde1e6',1)}
   y+=12;
   para('ご要望',s.purpose);
 
@@ -3129,9 +3122,9 @@ async function buildReportK(s,opt,K){
   {ctx.font=font(28,700);const ls=wrap(ctx,`交換対象：${s.targets.length?s.targets.map(t=>t.label||TYPE[t.type].name).join('、'):'なし'}`,W);ls.forEach(l=>{txt(l,MG,y,28,700);y+=40})}y+=4;
   {const rm=reqMiss(s);txt(`確認済み ${st.done} / ${st.total} ポイント　・　注意事項 ${collectWarns(s).length}件`+(rm?`　・　必須の未測 ${rm}件`:''),MG,y,22,400,'#68717d');}y+=44;
   const warns=collectWarns(s);
-  if(warns.length){ensure(70);ctx.fillStyle='#c0392b';ctx.fillRect(MG,y,W,54);txt('注意事項（工事前に要確認）',MG+18,y+10,28,700,'#fff');y+=54;
+  if(warns.length){ensure(70);txt('注意事項（工事前に要確認）',MG,y+6,28,700,'#c0392b');y+=48;hline(y,'#c0392b',2);
     y+=12;
-    warns.forEach(w=>{ctx.font=font(26);wrap(ctx,'・'+w,W-30).forEach(l=>{ensure(40);txt(l,MG+14,y,26,400,'#1d2329');y+=40})});
+    warns.forEach(w=>{ctx.font=font(26);wrap(ctx,'▲ '+w,W-30).forEach(l=>{ensure(40);txt(l,MG+14,y,26,400,'#1d2329');y+=40})});
     y+=20}
   para('総評・特記事項',s.note);
 
