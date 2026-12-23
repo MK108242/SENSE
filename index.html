@@ -1998,14 +1998,16 @@ const BOWL_SRC=[
 ["LIXIL(INAX)","床排水","530/540/580",["C-9111SD","DC-9511SD","DC-9811SD"],null,"マルチ排水ジョイント使用"],
 ["LIXIL(INAX)","床排水","540/560",["C-111M"],null,"タンク：隅付タンク"],
 ["TOTO","床排水","130",["CS760B","CS761B"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
-["TOTO","床排水","200",["C790B","CES9068","CES9099","CES920B","CES925B","CES930B","CES935B","CES9571","CES960B","CES965B","CES970B","CES975B","CES9921","CFS880B","CS806","TCF9091E","TCF9091EL","TCF9081E","TCF9081EL","TCF9071E","TCF9071EL","TCF9061E","TCF9061LE","TCF9051E","TCF9051LE"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
+["TOTO","床排水","200",["CES9068","CES9099","CS806","TCF9091E","TCF9091EL","TCF9081E","TCF9081EL","TCF9071E","TCF9071EL","TCF9061E","TCF9061LE","TCF9051E","TCF9051LE"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
+["TOTO","床排水","200",["CES920B","CES925B","CES930B","CES935B"],null,"TOTO公式確認"],
+["TOTO","床排水","200",["C790B","CES9571","CES960B","CES965B","CES970B","CES975B","CES9921","CFS880B"],null,"TOTO公式確認・同シリーズ"],
 ["TOTO","床排水","210",["C713B"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
-["TOTO","床排水","230",["TCF950","TCF955"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
-["TOTO","床排水","255",["C480C"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
-["TOTO","床排水","260",["CES991B","CES990B"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
+["TOTO","床排水","230",["TCF950","TCF955"],null,"TOTO公式確認"],
+["TOTO","床排水","255",["C480C"],null,"TOTO公式確認・同シリーズ"],
+["TOTO","床排水","260",["CES991B","CES990B"],null,"TOTO公式確認"],
 ["TOTO","床排水","305",["C837B"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
-["TOTO","床排水","330",["CS406B"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
-["TOTO","床排水","380",["CES925F","CES930F"],null,"LIXIL調査結果（TOTO公式一覧に未掲載）"],
+["TOTO","床排水","330",["CS406B"],null,"TOTO公式確認"],
+["TOTO","床排水","380",["CES925F","CES930F"],null,"TOTO公式確認"],
 ["LIXIL(INAX)","床排水","120/130/200",["BC-120S"],[["排水ソケット反転にて施工した場合","120"],["排水芯130mmは付属排水ソケットを反転し便器を10mm前出し施工したとき","130"],["標準","200"]],""],
 ["LIXIL(INAX)","床排水","120/130/200",["BC-120SU","GBC-120SU"],[["排水ソケット反転にて施工した場合","120"],["排水芯130mmは付属排水ソケットを反転し便器を10mm前出し施工したとき","130"],["標準","200"]],""],
 ["LIXIL(INAX)","床排水","120/130/200",["BC-130SU","GBC-130SU"],[["排水ソケット反転にて施工した場合","120"],["排水芯130mmは付属排水ソケットを反転し便器を10mm前出し施工したとき","130"],["標準","200"]],""],
@@ -2112,7 +2114,8 @@ const LIXIL_SUP=new Set(["YDS-H2K", "YDS-H2S", "BC-P110SMA", "BC-P110SMLA"]);
 function bowlSrcLabel(maker,note,user,model){
   note=note||'';
   if(user)return '自分で登録した値';
-  if(maker==='TOTO')return note.indexOf('LIXIL調査結果')===0?'LIXIL「便器の排水芯一覧表」のTOTO欄（LIXIL調査）・TOTO公式一覧には未掲載・TOTO営業の調査待ち':'TOTO公式「大便器の排水心一覧」（2026/11）';
+  if(maker==='TOTO'&&note.indexOf('TOTO公式確認')===0)return note==='TOTO公式確認'?'TOTO公式サイトで確認（2026/12）':'TOTO公式サイトで、同じシリーズの便器の値を確認（2026/12）';
+  if(maker==='TOTO')return note.indexOf('LIXIL調査結果')===0?'LIXIL「便器の排水芯一覧表」のTOTO欄（LIXIL調査）・TOTO公式一覧には未掲載・TOTOの回答と照合中':'TOTO公式「大便器の排水心一覧」（2026/11）';
   if(maker==='LIXIL(INAX)'){
     if(note.indexOf('いいナビ')>=0)return 'LIXIL「いいナビ」で確認（2026/11）';
     if(note.indexOf('Q&A')>=0)return 'LIXIL公式Q&A「床上排水便器の排水高さ」';
@@ -2161,7 +2164,7 @@ function bowlResultHtml(scope,v){
     const btns=os?os.map((o,i)=>{const sel=picked&&String(curv)===String(o[1]);return `<button class="btn${sel?'':' sec'}" style="margin-top:6px;justify-content:flex-start;text-align:left;${sel?'':'border:2px solid var(--line)'}" data-apply="${esc(scope)}|${esc(exact.model)}|${i}|${esc(exact.maker)}"><span style="white-space:normal">${sel?'✓ 選択中　':''}${esc(o[0])}：<b>${esc(o[1])}mm</b>${off(o)}${sel?'':'　<small style="font-weight:400">タップで反映</small>'}</span></button>`}).join(''):
       `<button class="btn" data-apply="${esc(scope)}|${esc(exact.model)}||${esc(exact.maker)}">排水方式・寸法に反映</button>`;
     return `<div class="bowlres ok"><div>✓ ${esc(exact.model)}：${os?`${esc(exact.maker)}　<b>${esc(exact.drain)}</b>`:line(exact)}<small>（${exact.src}）</small></div>
-    ${os?'<div class="muted" style="margin:6px 0 2px">条件によって値が変わります。当てはまるものを選んでください</div>':''}${exact.note&&exact.note.indexOf('LIXIL調査結果')!==0?`<div class="muted" style="margin-top:6px">${esc(exact.note)}</div>`:''}${bowlSrcLabel(exact.maker,exact.note,exact.user,exact.drain==='床排水'?exact.model:'')?`<div style="margin-top:6px;font-size:12px;color:var(--sub)">出処：${esc(bowlSrcLabel(exact.maker,exact.note,exact.user,exact.drain==='床排水'?exact.model:''))}</div>`:''}${btns}</div>`;}
+    ${os?'<div class="muted" style="margin:6px 0 2px">条件によって値が変わります。当てはまるものを選んでください</div>':''}${exact.note&&exact.note.indexOf('LIXIL調査結果')!==0&&exact.note.indexOf('TOTO公式確認')!==0?`<div class="muted" style="margin-top:6px">${esc(exact.note)}</div>`:''}${bowlSrcLabel(exact.maker,exact.note,exact.user,exact.drain==='床排水'?exact.model:'')?`<div style="margin-top:6px;font-size:12px;color:var(--sub)">出処：${esc(bowlSrcLabel(exact.maker,exact.note,exact.user,exact.drain==='床排水'?exact.model:''))}</div>`:''}${btns}</div>`;}
   if(cands.length)return `<div class="bowlres"><div class="muted" style="margin-bottom:8px">候補（タップで選択）</div><div class="chips">${cands.map(b=>
     `<button class="chip" data-cand="${esc(scope)}|${esc(b.model)}">${esc(b.model)}<small style="font-weight:400">　${esc(b.drain)}${esc(b.val)}</small></button>`).join('')}</div></div>`;
   return `<div class="bowlres ng">型番表に見つかりません。実測して入力してください。<br><small>実測後「型番表に登録」で次回から自動表示できます。</small>
@@ -2447,9 +2450,10 @@ function render(){
   ({info:renderInfo,check:renderCheck,measure:renderMeasure,report:renderReport})[tab]();
 }
 
-const APP_VER='v44'; // sw.js の VERSION と同じ値にする
+const APP_VER='v45'; // sw.js の VERSION と同じ値にする
 const NOTES=[ // 更新履歴（新しい順。古いものは消してよい）
-['v44','12/18',['型番表にTOTO「CS361B」（排水心200mm）を追加']],
+['v45','12/23',['TOTO公式サイトで確認できた便器20品番の「出処」を更新（排水心の値は変更なし）']],
+  ['v44','12/18',['型番表にTOTO「CS361B」（排水心200mm）を追加']],
 ['v43','12/18',['報告書の見た目を整理（表は横線だけ、答えごとの枠をやめて表に）','注意の行は「▲注意」＋薄い灰色の背景にして、白黒コピーでも分かるように']],
 ['v42','12/16',['キッチン：壁の長さ、200V用の分電盤の空き、床下点検口、コンセント、窓を追加','浴室：天井点検口、窓の種類・位置（全窓など）と寸法（幅・高さ・浴室の床から／脱衣所の床から窓の下端まで・両わき・奥行）、出入口の幅、浴槽の穴の数、給湯器の種類、給水・給湯管、手すりを追加']],
 ['v41','12/15',['設備ごとに写真を2枚まで入れられるように（トイレなどは型番と全体）。報告書にも入ります','写真の下に、細かい部分を別に撮っておく場所の例を表示']],
