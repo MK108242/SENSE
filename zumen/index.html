@@ -92,6 +92,11 @@ input[type=range]{flex:1;min-width:110px;padding:0}
 #panel.editing .row:not(.cur):not(.keep),#panel.editing .dup{display:none}
 #panel.editing{padding:5px 12px;gap:4px;max-height:none;border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(0,0,0,.2)}
 body:has(#panel.editing) #fl,body:has(#panel.editing) #info,body:has(#panel.editing) #tabs,body:has(#panel.editing) header button,body:has(#panel.editing) header #msg,body:has(#panel.editing) header #toSurvey{display:none}
+.lpick{display:inline-grid;grid-template-columns:34px 34px;grid-template-rows:26px 26px;gap:0;vertical-align:middle}.lpick button{padding:0;border-radius:0;font-size:10px;background:var(--room);border:1px solid var(--wall)}.lpick button.on{background:transparent;border:1px dashed var(--mut);color:var(--mut)}
+.chip.warn{color:#c0392b;border-color:#c0392b;font-weight:700}.cwarn{color:#c0392b;font-size:13px}
+#finMemo{font:inherit;font-size:14px;width:100%;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;resize:vertical}
+#finEd{max-height:34vh;overflow-y:auto}#finSvg{min-height:170px!important}#finWrap{overflow-y:auto}
+#npDlg.on,#lmDlg.on{align-items:flex-start;padding-top:12vh}#npIn{font-size:24px;padding:10px;width:100%;box-sizing:border-box;text-align:right}
 </style>
 </head>
 <body>
@@ -102,6 +107,8 @@ body:has(#panel.editing) #fl,body:has(#panel.editing) #info,body:has(#panel.edit
 <div id="wbox"><div id="wrap"><svg id="cv" viewBox="0 0 1000 800"></svg></div><div id="cmp"><button id="cmpB" aria-label="方位"></button><div id="cmpBox" hidden></div></div><div class="padcap">選んだ部屋を動かす<br>●：その部屋を画面の中央へ</div><div class="pan" title="選択中の部屋を動かす"><span></span><button data-pan="u">↑</button><span></span><button data-pan="l">←</button><button data-pan="c">●</button><button data-pan="r">→</button><span></span><button data-pan="d">↓</button><span></span></div></div>
 <div id="prev"></div>
 <div id="panel"></div>
+<div class="mdlg" id="lmDlg"><div class="box"><h3>測った長さを入力</h3><label>長さ（mm）<input type="number" id="lmIn" inputmode="numeric" style="font-size:18px;padding:8px;width:100%"></label><div id="lmErr" class="err"></div><div class="bt"><button onclick="lmDone(false)">キャンセル</button><button class="primary" onclick="lmDone(true)">決定</button></div></div></div>
+<div class="mdlg" id="npDlg"><div class="box"><h3 id="npT"></h3><input type="number" id="npIn" step="any" autocomplete="off"><div id="npErr" class="err"></div><div class="bt"><button onclick="npDone(false)">やめる</button><button class="primary" onclick="npDone(true)">決定</button></div></div></div>
 <div id="sheet"><div class="bar"><button id="sback">← 戻る</button><b>簡易図面</b><span id="smsg" class="hint"></span><button id="spdf">PDF保存</button><button class="primary" id="ssave">画像を保存</button></div><div id="unmBand" style="display:none;background:#c0392b;color:#fff;padding:6px 12px;font-size:13px;font-weight:700"></div><div class="tools"><div class="tl"><div class="mrow"><b style="font-size:12px">必須</b><span class="hint">管理番号(任意)</span><input type="text" class="mi" data-m="code" inputmode="numeric" placeholder="26051211455-1" style="width:150px"><span class="hint">店舗</span><input type="text" class="mi" data-m="shop"><span class="hint">担当者</span><input type="text" class="mi" data-m="staff"><span class="hint">お客様名</span><input type="text" class="mi" data-m="cust"></div><div class="tr"><span class="hint">用紙</span><button class="chip" data-so="land">横</button><button class="chip" data-so="port">縦</button><button class="chip" data-sp="A4">A4</button><button class="chip" data-sp="A3">A3</button></div><div class="tr"><span class="hint">縮尺</span><button class="chip" data-ss="0">自動</button><button class="chip" data-ss="30">1/30</button><button class="chip" data-ss="50">1/50</button><button class="chip" data-ss="100">1/100</button><button class="chip" data-ss="200">1/200</button></div><div class="tr"><span class="hint">レイヤー</span><button class="chip" data-sl="plan">平面図</button><button class="chip" data-sl="front">正面図</button><button class="chip" data-sl="fin">内装指定</button></div><div class="tr"><span class="hint">階</span><span id="sFl" class="tr"></span></div><div class="tr"><span class="hint">対象の部屋</span><span id="sRooms" class="tr"></span></div><div class="tr"><span class="hint">平面図の拡大</span><button data-sv="zo">－</button><button data-sv="zi">＋</button></div></div><div class="dpw"><div class="dpad"><span></span><button data-sv="u">↑</button><span></span><button data-sv="l">←</button><button data-sv="reset">●</button><button data-sv="r">→</button><span></span><button data-sv="d">↓</button><span></span></div><div class="padcap2">平面図の位置をずらす<br>●：元の位置に戻す</div></div></div><div id="sheetBody"></div></div><div class="mdlg" id="metaDlg"><div class="box"><h3>図面情報の入力</h3><div class="hint">店舗・担当者・お客様名を入力してください（必須）。管理番号は任意です</div><label>管理番号（任意：顧客番号11桁-管理番号）<input type="text" class="mi" data-m="code" inputmode="numeric" autocomplete="off" placeholder="26051211455-1"></label><label>店舗<input type="text" class="mi" data-m="shop" autocomplete="off"></label><label>担当者<input type="text" class="mi" data-m="staff" autocomplete="off"></label><label>お客様名<input type="text" class="mi" data-m="cust" autocomplete="off"></label><div class="bt"><button id="metaCancel">キャンセル</button><button class="primary" id="metaOk">次へ</button></div></div></div><div class="mdlg" id="clrDlg"><div class="box"><h3 class="err">内装情報の一括削除</h3><div>色・型番・ドア上壁紙の設定を削除します。（↶で元に戻せます）</div><div class="bt" style="flex-wrap:wrap"><button id="clrCancel">キャンセル</button><button class="danger" id="clrOne">この部屋だけ削除</button><button class="danger" id="clrAll">全部屋を削除</button></div></div></div><div class="mdlg" id="ldDlg"><div class="box"><h3>今の図面を上書きします</h3><div>別の案件を読み込むと、いま開いている図面<b id="ldCode"></b>は置き換わります。<br>同じ管理番号の調査データなら、図面はそのままで設備仕様だけ更新できます（次の画面で選べます）。</div><div id="ldKeep" style="color:var(--acc)">いまの図面は「案件一覧」に自動で残っています。</div><div id="ldWarn" style="color:#c0392b;font-weight:700">⚠ 管理番号がないため、この図面は案件一覧に残りません。先にファイル保存してください。</div><div class="bt" style="flex-wrap:wrap"><button id="ldCancel">キャンセル</button><button id="ldSave">保存してから読込</button><button class="primary" id="ldGo">上書きして読込</button></div></div></div><div class="mdlg" id="qrDlg"><div class="box"><h3>QR画像から読み込む</h3><div>SENSE調査で作ったQR画像を選んでください。複数ある場合はまとめて選べます。<br><span class="hint">パソコンでは、QR画像をコピーしてこの画面で Ctrl+V、またはドラッグでも読み込めます。</span></div><div style="margin:10px 0;padding:10px;border:2px solid var(--acc,#1a73e8);border-radius:10px"><div style="font-weight:700;margin-bottom:6px">① 画像を選ぶ</div><input type="file" id="qin2" accept="image/*" multiple style="font-size:16px;width:100%"></div><div style="margin:10px 0;padding:10px;border:2px dashed #999;border-radius:10px"><div style="font-weight:700;margin-bottom:6px">② または、画像を貼り付ける</div><div id="qrPaste" contenteditable="true" style="min-height:64px;padding:10px;border-radius:8px;background:rgba(127,127,127,.12);font-size:15px;color:#666">ここをクリック（スマホは長押し）して「貼り付け」。パソコンは Ctrl+V。画像をここへドラッグしても読み込めます。</div></div><div id="qrWarn" style="color:#c0392b;font-weight:700">⚠ いまの図面は保存されていません。読み込むと置き換わります。残す場合は先に「ファイル保存」を押してください。</div><div class="bt" style="flex-wrap:wrap"><button id="qrCancel">やめる</button><button id="qrSave">ファイル保存</button></div></div></div><div class="mdlg" id="ldNext"><div class="box"><h3>保存しました</h3><div>続けて、読み込むファイルまたはQR画像を選んでください。</div><div class="bt"><button id="ldNc">やめる</button><button class="primary" id="ldNg">ファイルを選ぶ</button></div></div></div><div class="mdlg" id="caseDlg"><div class="box" style="max-width:620px;max-height:88vh"><h3>案件一覧<span class="hint" style="font-size:12px;font-weight:400">　管理番号ごとに自動で保存（最後に開いてから90日）</span></h3><input type="text" id="cq" placeholder="管理番号の一部（例：1455）・案件名・お客様名・店舗で検索" autocomplete="off" style="font-size:16px;padding:8px;width:100%"><div id="cnote" class="hint" style="font-size:12px"></div><div id="clistBody" style="overflow:auto;max-height:58vh;display:flex;flex-direction:column;gap:6px"></div><div class="bt" style="flex-wrap:wrap;justify-content:space-between"><span><button id="cexp">すべて書き出す（控え）</button> <button id="cimp">控えを読み込む</button><input type="file" id="cimpf" accept=".json,application/json" hidden></span><button id="cclose">閉じる</button></div></div></div><div class="mdlg" id="upDlg"><div class="box"><h3>同じ案件の新しい調査データです</h3><div id="upMsg"></div><div class="bt" style="flex-wrap:wrap"><button id="upCancel">キャンセル</button><button id="upAll">図面も作り直す</button><button id="upDim">設備仕様と部屋の寸法を更新（記号はそのまま）</button><button class="primary" id="upSpec">設備仕様だけ更新（おすすめ）</button></div></div></div><div class="mdlg" id="errDlg" style="z-index:100"><div class="box"><h3 class="err">⚠ 入力エラー</h3><div id="errMsg"></div><div class="bt"><button class="primary" id="errOk">OK</button></div></div></div>
 <script>
 /*! QR encoder core: QRCode for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT license (http://www.opensource.org/licenses/mit-license.php). 'QR Code' is a registered trademark of DENSO WAVE INCORPORATED. */
@@ -1323,7 +1330,7 @@ const CAT={door:'建具',slide:'建具',win:'建具',toilet:['トイレ','水回
 const DSC={hood:1,slide:.9,tpholder:1.5,alc:1.5,rail:1.2};
 let cat='建具',newArm=false,detail=false,dupMode=null,dupFl=0;
 const OPT=['tpholder','alc','rail'];
-const BX=t=>t==='ps'||t==='wall'||t==='beam'||t==='obj',objZ=(it,H)=>{const a=Math.min(H-.02,Math.max(0,(it.z0||0)/1000));return [a,Math.max(a+.02,Math.min(H,a+(it.zh||800)/1000))];},beamD=(it,H)=>Math.max(.05,Math.min(H-.1,it.zh?it.zh/1000:.3)),wallZ=(it,H)=>Math.max(.1,Math.min(H-.02,it.zh?it.zh/1000:H-.02));
+const BX=t=>t==='alcove'||t==='hatch'||t==='ps'||t==='wall'||t==='beam'||t==='obj',objZ=(it,H)=>{const a=Math.min(H-.02,Math.max(0,(it.z0||0)/1000));return [a,Math.max(a+.02,Math.min(H,a+(it.zh||800)/1000))];},beamD=(it,H)=>Math.max(.05,Math.min(H-.1,it.zh?it.zh/1000:.3)),wallZ=(it,H)=>Math.max(.1,Math.min(H-.02,it.zh?it.zh/1000:H-.02));
 const beamG=(hw,hh,it)=>`<rect x="${-hw}" y="${-hh}" width="${hw*2}" height="${hh*2}" fill="var(--wall)" fill-opacity=".12" stroke="var(--fg)" stroke-width="1.3" stroke-dasharray="7 4"/><text y="3.5" font-size="9" text-anchor="middle" style="paint-order:stroke;stroke:var(--room);stroke-width:3px">梁 ↓${Math.round((it.zh||300))}</text>`;
 const objG=(hw,hh,it)=>{const a=((it.r||0)%360+360)%360,up=a>90&&a<=270?180:0,W=hw*2,H=hh*2,tate=H>W*1.3,L=tate?H:W,D=tate?W:H,nm=it.nm||'物',sz=it.wm&&it.dm?`${Math.round(it.w*1000)}×${Math.round(it.h*1000)}`:'';
   const f=Math.max(3.5,Math.min(9,(L-3)/Math.max(1,twEst(nm,1)),(D-2)/(sz?2.3:1.2))),f2=sz?Math.max(3.5,Math.min(f,(L-3)/twEst(sz,1))):0,rt=up+(tate?-90:0);
@@ -1394,6 +1401,7 @@ function addRoom(a){
 }
 const psG=(hw,hh)=>`<rect x="${-hw}" y="${-hh}" width="${hw*2}" height="${hh*2}" class="f s"/><path d="M${-hw} ${-hh}L${hw} ${hh}M${hw} ${-hh}L${-hw} ${hh}" class="s"/><text y="4" font-size="11" text-anchor="middle" style="paint-order:stroke;stroke:var(--room);stroke-width:3">PS</text>`;
 function draw(ex){
+  lmShow=!ex;
   let s=ex?'':`<defs><pattern id="g1" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="var(--line)" stroke-width=".5" opacity=".7"/></pattern><pattern id="g" width="${S}" height="${S}" patternUnits="userSpaceOnUse"><path d="M${S} 0H0V${S}" fill="none" stroke="var(--line)" stroke-width="1.2"/></pattern></defs><rect width="${VW}" height="${VH}" fill="url(#g1)"/><rect width="${VW}" height="${VH}" fill="url(#g)"/>`;
   if(!ex&&fi>0)for(const q of floors[fi-1].rooms)s+=`<path transform="translate(${q.x*S},${q.y*S})" d="${polyD(q)}" fill="none" stroke="#b9b3a0" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/><text x="${q.x*S+4}" y="${q.y*S+12}" font-size="9" fill="#b9b3a0" pointer-events="none">${esc(floors[fi-1].n)}</text>`;
   for(const r of zrooms()){
@@ -1401,7 +1409,7 @@ function draw(ex){
     s+=`<g data-g="${r.id}" transform="translate(${r.x*S},${r.y*S})"><path class="room" data-room="${r.id}" d="${polyD(r)}" fill="var(--room)" stroke="${sel?'var(--acc)':'var(--wall)'}" stroke-width="${ex?2.4:sel?2.5:1.5}"/>`;
     if(r.wt>0){s+=`<path class="room" data-room="${r.id}" fill-rule="evenodd" fill="var(--wall)" fill-opacity=".22" stroke="var(--wall)" stroke-width="1" d="${polyD(r,r.wt/1000)}${polyD(r)}"/>`;}
     for(const it of r.items){
-      const ps=BX(it.t),hw=it.w*S/2,hh=it.h*S/2,oh=it.t==='wall'||it.t==='beam'?Math.max(hh,8):hh,t=ps?{g:it.t==='wall'?wallG(hw,hh):it.t==='beam'?beamG(hw,hh,it):it.t==='obj'?objG(hw,hh,it):psG(hw,hh),b:[-hw,-oh,hw*2,oh*2]}:T[it.t],b=t.b,isel=!ex&&it.id===selI;
+      const ps=BX(it.t),hw=it.w*S/2,hh=it.h*S/2,oh=it.t==='wall'||it.t==='beam'?Math.max(hh,8):hh,t=ps?{g:it.t==='alcove'?alcG(hw,hh,it):it.t==='hatch'?hatchG(hw,hh):it.t==='wall'?wallG(hw,hh):it.t==='beam'?beamG(hw,hh,it):it.t==='obj'?objG(hw,hh,it):psG(hw,hh),b:[-hw,-oh,hw*2,oh*2]}:T[it.t],b=t.b,isel=!ex&&it.id===selI;
       s+=`<g class="item" data-room="${r.id}" data-item="${it.id}" transform="${itf(it)}">${t.g}${it.t==='stairs'&&it.under&&it.under!=='solid'?`<text y="4" font-size="9" text-anchor="middle">${it.under==='open'?'階段下OP':'階段下収納'}</text>`:''}<rect class="ol" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" fill="transparent" ${isel?'stroke="var(--acc)" stroke-dasharray="4 3" stroke-width="${drag&&drag.o===it&&!drag.hold?4:2}"':''}/></g>`;
     }
     for(const it of r.items){if(detail&&!ex&&isOp(it.t)&&!it.wm)s+=`<text x="${it.x*S}" y="${it.y*S-12}" font-size="9" font-weight="700" fill="${RED}" text-anchor="middle" pointer-events="none" style="paint-order:stroke;stroke:var(--room);stroke-width:3px">W未測</text>`;}
@@ -1415,13 +1423,14 @@ function esc(t){return t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 function catBtns(){
   const ks=Object.keys(T).filter(k=>[].concat(CAT[k]).includes(cat)),mk=k=>`<button${OPT.includes(k)?' class="opt"':''} data-sym="${k}">${T[k].n}</button>`;
   const main=ks.filter(k=>!OPT.includes(k)).map(mk),opt=ks.filter(k=>OPT.includes(k)).map(mk);
-  if(cat==='部屋の構造物')main.push('<button data-sym="ps">パイプスペース</button>','<button data-sym="wall">壁（サイズ調整可）</button>','<button data-sym="beam">天井の梁（サイズ調整可）</button>');
+  if(cat==='部屋の構造物')main.push('<button data-sym="alcove">埋め込み収納</button>','<button data-sym="nbox">造り付け収納</button>','<button data-sym="hatch">点検口</button>','<button data-sym="ps">パイプスペース</button>','<button data-sym="wall">壁（サイズ調整可）</button>','<button data-sym="beam">天井の梁（サイズ調整可）</button>');
   if(cat!=='建具')main.push(...myObjs().map((o,i)=>`<button data-myobj="${i}">${esc(o.nm)}</button>`),'<button data-sym="obj" style="border-style:dashed">＋ 自由に作る（名前・サイズ）</button>');
   if(!opt.length)return main.join('');
   return `<span class="grp">本体</span>${main.join('')}<span class="grp">オプション品（本体に付ける備品）</span>${opt.join('')}`;
 }
 function itemRow(r){
   const it=selI&&r.items.find(i=>i.id===selI);if(!it)return '';
+  if(it.t==='alcove'||it.t==='hatch')return alcoveRow(it);
   if(it.t==='wall'){const rv=(Math.round(it.r)%360+360)%360,zh=Math.round(wallZ(it,r.ht/1000)*1000);return `<div class="row"><span class="tag">壁</span><label>長さ<input type="number" id="iw" step="50" min="100" max="5000" value="${Math.round(it.w*1000)}">mm</label><label>厚み<input type="number" id="ih" step="10" min="100" max="5000" value="${Math.round(it.h*1000)}">mm</label><label>高さ<input type="number" id="iz" step="50" min="100" max="${r.ht}" value="${zh}">mm</label></div>
   <div class="row"><label>長さ</label><input type="range" id="iwr" min="100" max="5000" step="50" value="${Math.round(it.w*1000)}"><label>厚み</label><input type="range" id="ihr" min="100" max="1000" step="10" value="${Math.min(1000,Math.round(it.h*1000))}"></div>
   <div class="row"><label>回転</label><input type="range" id="rtr" min="0" max="355" step="5" value="${rv}"><label><input type="number" id="rtn" step="5" min="0" max="359" value="${rv}">°</label></div>
@@ -1433,7 +1442,7 @@ function itemRow(r){
   if(it.t==='obj'){const rv=(Math.round(it.r)%360+360)%360,sv=myObjs().some(o=>o.nm===it.nm);return `<div class="row"><label>物の名前<input type="text" id="oN" value="${esc(it.nm||'')}" placeholder="例：カウンター"></label><label>W<input type="number" id="oW" step="10" min="10" max="10000" value="${Math.round(it.w*1000)}">mm</label><label>D<input type="number" id="oD" step="10" min="10" max="10000" value="${Math.round(it.h*1000)}">mm</label><label>高さ<input type="number" id="oH" step="10" min="10" max="10000" value="${it.zh||800}">mm</label><label>床から<input type="number" id="oZ" step="10" min="0" max="10000" value="${it.z0||0}">mm</label></div>
   <div class="hint" style="font-size:12px">WとDを入力すると、平面図に「幅×奥行」が出ます</div>
   <div class="row"><label>回転</label><input type="range" id="rtr" min="0" max="355" step="5" value="${rv}"><label><input type="number" id="rtn" step="5" min="0" max="359" value="${rv}">°</label></div>
-  <div class="row"><button data-act="rotm">↺ 90°</button><button data-act="rot">↻ 90°</button><button data-act="objsave">${sv?'★ 登録を外す':'☆ よく使う物に登録'}</button><button data-act="dupitem">複製</button><button class="danger" data-act="delitem">削除</button></div>${detail?posRow(it):''}`;}
+  ${nbRow(it)}<div class="row"><button data-act="rotm">↺ 90°</button><button data-act="rot">↻ 90°</button><button data-act="objsave">${sv?'★ 登録を外す':'☆ よく使う物に登録'}</button><button data-act="dupitem">複製</button><button class="danger" data-act="delitem">削除</button></div>${detail?posRow(it):''}`;}
   if(it.t==='ps')return `<div class="row"><label>パイプスペース</label><label>W<input type="number" id="iw" step="50" min="100" max="5000" value="${Math.round(it.w*1000)}">mm</label><label>D<input type="number" id="ih" step="50" min="100" max="5000" value="${Math.round(it.h*1000)}">mm</label><button data-act="dupitem">複製</button><button class="danger" data-act="delitem">削除</button></div>
   <div class="row"><label>W</label><input type="range" id="iwr" min="100" max="3000" step="50" value="${Math.round(it.w*1000)}"><label>D</label><input type="range" id="ihr" min="100" max="3000" step="50" value="${Math.round(it.h*1000)}"></div>${detail?posRow(it):''}`;
   const pct=Math.round((it.sc||1)*100);
@@ -1441,9 +1450,9 @@ function itemRow(r){
   <div class="row"><label>回転</label><input type="range" id="rtr" min="0" max="355" step="5" value="${(Math.round(it.r)%360+360)%360}"><label><input type="number" id="rtn" step="5" min="0" max="359" value="${(Math.round(it.r)%360+360)%360}">°</label></div>
   ${it.t==='stairs'?`<div class="row"><label>階段下</label>${[['solid','中実'],['open','オープン'],['storage','収納']].map(([v,n])=>`<button class="chip${(it.under||'solid')===v?' on':''}" data-under="${v}">${n}</button>`).join('')}</div>`:''}
   ${it.t==='door'?`<div class="row"><label>開き</label>${[['in','内開き'],['out','外開き']].map(([v,n])=>{const wl=wallOf(r,it),on=wl&&((swingOut(it,wl)?'out':'in')===v);return `<button class="chip${on?' on':''}" data-sw="${v}">${n}</button>`;}).join('')}<span class="hint" style="font-size:12px">壁に近づけると吸着</span></div><div class="row"><label>ヒンジ側</label>${[['l','左'],['r','右']].map(([v,n])=>{const wl=wallOf(r,it);return `<button class="chip${wl&&hingeSide(it,wl)===v?' on':''}" data-hg="${v}">${n}</button>`;}).join('')}<span class="hint" style="font-size:12px">室内から見て</span></div>`:''}
-  <div class="row"><button data-act="rotm">↺ 90°</button><button data-act="rot">↻ 90°</button><button data-act="dupitem">複製</button><button class="danger" data-act="delitem">削除</button></div>${isOp(it.t)?openRow(r,it):''}${detail?detailRows(r,it):''}`;
+  ${nbRow(it)}<div class="row"><button data-act="rotm">↺ 90°</button><button data-act="rot">↻ 90°</button><button data-act="dupitem">複製</button><button class="danger" data-act="delitem">削除</button></div>${isOp(it.t)?openRow(r,it):''}${detail?detailRows(r,it):''}`;
 }
-function copyRoom(r,same){const c=JSON.parse(JSON.stringify(r));c.id=uid++;c.name=r.name+'コピー';if(same){c.x=snap(Math.min(r.x+.5,Math.max(.8,VW/S-r.w)));c.y=snap(Math.min(r.y+.5,Math.max(.8,VH/S-r.h)));}c.hm=false;c.items.forEach(i=>{i.id=uid++;delete i.wm;delete i.hm;delete i.sm;});return c;}
+function copyRoom(r,same){const c=JSON.parse(JSON.stringify(r));c.id=uid++;c.name=r.name+'コピー';if(same){c.x=snap(Math.min(r.x+.5,Math.max(.8,VW/S-r.w)));c.y=snap(Math.min(r.y+.5,Math.max(.8,VH/S-r.h)));}c.hm=false;c.items.forEach(i=>{const old=i.id;i.id=uid++;if(c.fin)for(const p of ['i','s','bs','bb'])if(c.fin[p+old]){c.fin[p+i.id]=c.fin[p+old];delete c.fin[p+old];}delete i.wm;delete i.hm;delete i.sm;});return c;}
 function dupHTML(r){
   if(!dupMode)return '';
   const fb=`<div class="row"><span class="hint" style="font-size:12px">複製先の階</span>${floors.map((f,i)=>`<button class="chip${(dupMode==='item'?i===dupFl:false)?' on':''}" data-dfl="${i}">${esc(f.n)}${i===fi?'（この階）':''}</button>`).join('')}</div>`;
@@ -1491,7 +1500,7 @@ function drawPanel(){
   <label>D<input type="number" id="h" step="${detail?1:100}" min="100" max="16000" value="${Math.round(r.h*1000)}">mm</label>
   <label>H<input type="number" id="ht" step="${detail?1:100}" min="100" max="10000" placeholder="未測" value="${r.hm?r.ht:''}">mm</label>
   <button data-act="duproom">複製</button><button class="danger" data-act="delroom">部屋を削除</button></div>
-  <div class="row"><span class="hint" style="font-size:12px">部屋の形</span><button class="chip${r.cut?'':' on'}" data-lc="">四角</button>${[['nw','左上'],['ne','右上'],['sw','左下'],['se','右下']].map(([v,n])=>`<button class="chip${r.cut&&r.cut.c===v?' on':''}" data-lc="${v}">L字 ${n}欠け</button>`).join('')}${r.cut?`<label>欠け W<input type="number" id="lw" step="${detail?1:50}" min="50" value="${Math.round(r.cut.w*1000)}">mm</label><label>欠け D<input type="number" id="lh" step="${detail?1:50}" min="50" value="${Math.round(r.cut.h*1000)}">mm</label>`:''}</div>
+  ${shapeRow(r)}
   ${r.dm?'<div class="row"><button data-act="dmreset">動かした寸法線を元に戻す</button></div>':''}
   ${rooms.length>1?`<div class="row"><span class="hint" style="font-size:12px">重なったとき</span><button data-act="zfront">最前面</button><button data-act="zup">1つ前へ</button><button data-act="zdown">1つ後ろへ</button><button data-act="zback">最背面</button></div>`:''}
   ${detail?`<div class="row"><label>壁厚<input type="number" id="wt" step="1" min="0" max="600" value="${r.wt||0}">mm</label><span class="hint" style="font-size:12px">内寸の外側に壁を足します</span></div><div class="row hint keep" id="ar" style="font-size:13px;line-height:1.7;color:var(--fg)">${areaHTML(r)}</div><div class="row"><label>部屋位置 X<input type="number" id="rx" step="1" value="${Math.round(r.x*1000)}">mm</label><label>Y<input type="number" id="ry" step="1" value="${Math.round(r.y*1000)}">mm</label></div>`:''}
@@ -1505,8 +1514,8 @@ panel.addEventListener('input',e=>{
   if(e.target.id==='detail'){detail=e.target.checked;persist();draw();drawPanel();return;}
   const r=room(selR);if(!r)return;
   if(e.target.id==='nm')r.name=e.target.value;
-  else if(e.target.id==='w'&&+e.target.value>=100)r.w=Math.min(20,+e.target.value/1000);
-  else if(e.target.id==='h'&&+e.target.value>=100)r.h=Math.min(16,+e.target.value/1000);
+  else if(e.target.id==='w'&&+e.target.value>=100){const v=Math.min(20,+e.target.value/1000);if(!r.cut)r.w=v;else if(!setLm(r,'h','T',v))r.w=v;}
+  else if(e.target.id==='h'&&+e.target.value>=100){const v=Math.min(16,+e.target.value/1000);if(!r.cut)r.h=v;else if(!setLm(r,'v','T',v))r.h=v;}
   else if(e.target.id==='ht'&&+e.target.value>=100){r.ht=Math.min(10000,Math.round(+e.target.value));r.hm=true;}
   else if(e.target.id==='ht'&&e.target.value==='')r.hm=false;
   else if(e.target.id==='lw'||e.target.id==='lh'){const v=+e.target.value/1000,w=e.target.id==='lw',mx=(w?r.w:r.h)-.05;if(r.cut&&v>=.05){r.cut[w?'w':'h']=Math.min(v,mx);if(v>mx)say('欠けは部屋の'+(w?'W':'D')+'より小さくしてください');}}
@@ -1514,6 +1523,10 @@ panel.addEventListener('input',e=>{
     if(id==='oN')it.nm=e.target.value;
     else if(id==='oZ'){if(v>=0)it.z0=Math.round(v);}
     else if(v>=10){if(id==='oH'){it.zh=Math.round(v);it.hm=true;}else if(id==='oW'){it.w=Math.min(10,v/1000);it.wm=true;}else{it.h=Math.min(10,v/1000);it.dm=true;}}}}
+  else if(/^a[WDHZ]$/.test(e.target.id)){const it=r.items.find(i=>i.id===selI),v=+e.target.value,id=e.target.id;if(it){
+    if(id==='aH'){if(e.target.value==='')delete it.zh;else if(v>=100)it.zh=Math.round(v);}
+    else if(id==='aZ'){if(v>=0)it.z0=Math.round(v);}
+    else if(v>=50){const d=it.t==='alcove'?alcDir(it):null;if(id==='aW')it.w=Math.min(5,v/1000);else{const nh=Math.min(3,v/1000);if(d){const dd=(nh-it.h)/2;if(d==='n')it.y-=dd;else if(d==='s')it.y+=dd;else if(d==='w')it.x-=dd;else it.x+=dd;}it.h=nh;}}}}
   else if(e.target.id==='wt'){if(e.target.value!==''&&+e.target.value>=0&&+e.target.value<=600)r.wt=Math.round(+e.target.value);}
   else if(e.target.id==='rx'||e.target.id==='ry'){if(e.target.value!==''&&!isNaN(+e.target.value))r[e.target.id==='rx'?'x':'y']=+e.target.value/1000;}
   else if(['dW','dH','dS','dP','ix','iy'].includes(e.target.id)){
@@ -1553,6 +1566,10 @@ panel.addEventListener('click',e=>{
     const l=myObjs(),k=l.findIndex(o=>o.nm===it.nm);if(k>=0)l.splice(k,1);else l.push({nm:it.nm,w:it.w,h:it.h,zh:it.zh,z0:it.z0||0});LS('floorplan:objs',{l});say(k>=0?'登録を外しました':'「'+nm+'」を登録しました。次からボタンで置けます');}
   else if(b.dataset.myobj!==undefined||b.dataset.sym==='obj'){const o=b.dataset.myobj!==undefined?myObjs()[+b.dataset.myobj]:{nm:'',w:.6,h:.6,zh:800,z0:0};if(!o)return;const c=mainC(r),my=b.dataset.myobj!==undefined;
     const it={id:uid++,t:'obj',nm:o.nm,x:fm(c[0]),y:fm(c[1]),r:0,sc:1,w:o.w,h:o.h,zh:o.zh,z0:o.z0};if(my){it.wm=true;it.dm=true;it.hm=true;}r.items.push(it);selI=it.id;}
+  else if(b.dataset.nb!==undefined){const it=r.items.find(i=>i.id===selI);if(it){if(b.dataset.nb==='1')it.nb=true;else delete it.nb;}}
+  else if(b.dataset.sym==='nbox'){const c=mainC(r),it={id:uid++,t:'obj',nm:'造り付け収納',x:fm(c[0]),y:fm(c[1]),r:0,sc:1,w:.9,h:.45,zh:800,z0:0,nb:true};r.items.push(it);selI=it.id;}
+  else if(b.dataset.sym==='alcove'){const c0=mainC(r),it={id:uid++,t:'alcove',x:snap(c0[0]),y:0,r:0,sc:1,w:.9,h:.45,z0:0};it.y=wallP(r,it,'n')-it.h/2;r.items.push(it);selI=it.id;}
+  else if(b.dataset.sym==='hatch'){const c0=mainC(r),it={id:uid++,t:'hatch',x:snap(c0[0]),y:snap(c0[1]),r:0,sc:1,w:.45,h:.45};r.items.push(it);selI=it.id;}
   else if(b.dataset.sym){const c0=mainC(r),it={id:uid++,t:b.dataset.sym,x:snap(c0[0]),y:snap(c0[1]),r:0,sc:BX(b.dataset.sym)?1:(DSC[b.dataset.sym]||.7),w:b.dataset.sym==='wall'||b.dataset.sym==='beam'?1.8:.6,h:b.dataset.sym==='wall'?.1:b.dataset.sym==='beam'?.15:.6};if(it.t==='beam')it.zh=300;r.items.push(it);selI=it.id;}
   else if(['zfront','zup','zdown','zback'].includes(b.dataset.act)){zmove(r,{zfront:'front',zup:'up',zdown:'down',zback:'back'}[b.dataset.act]);}
   else if(b.dataset.act==='delroom'){setRooms(rooms.filter(x=>x!==r));selR=selI=null;}
@@ -1599,7 +1616,7 @@ cv.addEventListener('pointerdown',e=>{
     // 寸法線をつかむ（マウスはそのまま、指は長押し）
     stopEdit();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     const r=room(+dh.dataset.dr),hold=e.pointerType!=='mouse';selR=r.id;selI=null;
-    const d=drag={dim:true,r,k:dh.dataset.dk,hold,cx:e.clientX,cy:e.clientY,mv:false};clearTimeout(holdT);
+    const tg=dh.dataset.tag,d=drag={dim:true,r,tag:tg?{ax:tg[0],key:tg[1]}:null,k:dh.dataset.dk,hold,cx:e.clientX,cy:e.clientY,mv:false};clearTimeout(holdT);
     if(hold)holdT=setTimeout(()=>{if(drag===d&&d.hold){d.hold=false;if(navigator.vibrate)navigator.vibrate(15);dimRedraw();}},350);
     markSel();if(!hold)dimRedraw();return;
   }
@@ -1720,7 +1737,13 @@ function assist(d){
     }
   }
   // 壁を貫通しない：中心が部屋の中にある間は、物の外形（大きさ・向き）が壁の内側で止まるようにする
-  if(!isOp(o.t)&&o.t!=='wall'&&o.t!=='beam'&&inRoom(t,ax,ay)){
+  if(o.t==='alcove'){
+    const lx=r.x+o.x-t.x,ly=r.y+o.y-t.y;let best=null,bd=.6;
+    for(const s of segs(t)){const hz=s.k==='n'||s.k==='s',al=hz?lx:ly,dist=Math.hypot((hz?ly:lx)-s.p,Math.max(0,s.a-al,al-s.b));if(dist<bd){bd=dist;best=s;}}
+    if(best){const k=best.k,hz=k==='n'||k==='s',hw=o.w/2,al=best.b-best.a>o.w?Math.max(best.a+hw,Math.min(best.b-hw,hz?lx:ly)):(best.a+best.b)/2,out=best.p+(k==='n'||k==='w'?-o.h/2:o.h/2);
+      o.x=+(t.x+(hz?al:out)-r.x).toFixed(4);o.y=+(t.y+(hz?out:al)-r.y).toFixed(4);o.r={n:0,e:90,s:180,w:270}[k];sw=k;}
+  }
+  if(!isOp(o.t)&&o.t!=='wall'&&o.t!=='beam'&&o.t!=='alcove'&&inRoom(t,ax,ay)){
     const f=itemExt(o),X=r.x+o.x,Y=r.y+o.y;
     const lx=t.x-f.x0,hx=t.x+t.w-f.x1,ly=t.y-f.y0,hy=t.y+t.h-f.y1;
     const nx=lx<=hx?Math.min(hx,Math.max(lx,X)):t.x+t.w/2-(f.x0+f.x1)/2,ny=ly<=hy?Math.min(hy,Math.max(ly,Y)):t.y+t.h/2-(f.y0+f.y1)/2;
@@ -1736,7 +1759,7 @@ function assist(d){
   if(gy&&sw!=='n'&&sw!=='s')g.insertAdjacentHTML('beforeend',ln(0,t.h*S/2,t.w*S,t.h*S/2));
 }
 function endDrag(drop){
-  if(drag&&drag.dim){clearTimeout(holdT);const d=drag;drag=null;setPanelHid(false);if(d.mv)draw();else dimRedraw();drawPanel();
+  if(drag&&drag.dim){clearTimeout(holdT);const d=drag;drag=null;setPanelHid(false);if(d.mv)draw();else dimRedraw();drawPanel();if(drop&&!d.mv&&d.tag&&cutOf(d.r))setTimeout(()=>lmOpen(d.r,d.tag),0);
     const el=cv.querySelector(`.dhg[data-dr="${d.r.id}"][data-dk="${d.k}"]`);if(el&&d.mv){const q=wrap.getBoundingClientRect(),b=el.getBoundingClientRect(),hz=b.width>b.height;if(hz&&b.bottom>q.bottom-12)wrap.scrollTop+=b.bottom-q.bottom+30;}
     return;}
   clearTimeout(holdT);const wasHid=panel.classList.contains('hid');setPanelHid(false);cv.querySelectorAll('.guide').forEach(e=>e.remove());persist();
@@ -1810,13 +1833,15 @@ function planDims(r){
   for(const k of ['n','s','w','e']){
     const bk=brk(r,k),ng=!iv[k].length||bad[k];if(ng&&bk===null)continue;
     const o=ng?[0,bk,k==='n'||k==='s'?r.w:r.h]:withBrk(pts(k),bk),mo=r.dm&&r.dm['c'+k];
-    for(let i=0;i<o.length-1;i++){const d=o[i+1]-o[i];if(d<.02)continue;const q=geo[k](o[i],o[i+1]),t=Math.round(d*1000),sd=(k==='w'||k==='e')?((i===0||i===o.length-2)?3:0):(i===0?-1:i===o.length-2?1:0);if(!sd&&d*S<String(t).length*DIMFS*.62+4)sh[k]=1;out.push([q[0],q[1],q[2],q[3],q[4],q[5],mo!==undefined?mo:16+e,t,sd,'c'+k,mo!==undefined]);}
+    const ax=k==='n'||k==='s'?'h':'v',ls=bk===null?[]:segs(r).filter(s=>s.k===k),tagOf=(a,b)=>{const s=ls.find(s=>Math.abs(s.a-a)<1e-6&&Math.abs(s.b-b)<1e-6);return s?{ax,key:s.nt?'N':'M'}:null;};
+    if(bk!==null&&o.length>3)for(const s of ls)out.push([...geo[k](s.a,s.b),16+e+2*(DIMFS+7),Math.round((s.b-s.a)*1000),0,'c'+k,false,{ax,key:s.nt?'N':'M'}]);
+    for(let i=0;i<o.length-1;i++){const d=o[i+1]-o[i];if(d<.02)continue;const q=geo[k](o[i],o[i+1]),t=Math.round(d*1000),sd=(k==='w'||k==='e')?((i===0||i===o.length-2)?3:0):(i===0?-1:i===o.length-2?1:0);if(!sd&&d*S<String(t).length*DIMFS*.62+4)sh[k]=1;out.push([q[0],q[1],q[2],q[3],q[4],q[5],mo!==undefined?mo:16+e,t,sd,'c'+k,mo!==undefined,tagOf(o[i],o[i+1])]);}
     ch[k]=1;
   }
   const ov=k=>16+e+(ch[k]?(sh[k]?2:1)*(DIMFS+7):0);
   const mw=r.dm&&r.dm.W,md=r.dm&&r.dm.D,g1=(k,len,m)=>{const q=geo[k](0,len);return [...q,m?m.o:ov(k)];};
-  out.push([...g1(mw?mw.s:'n',r.w,mw),Math.round(r.w*1000),0,'W',!!mw]);
-  out.push([...g1(md?md.s:'w',r.h,md),Math.round(r.h*1000),0,'D',!!md]);
+  out.push([...g1(mw?mw.s:'n',r.w,mw),Math.round(r.w*1000),0,'W',!!mw,cutOf(r)?{ax:'h',key:'T'}:null]);
+  out.push([...g1(md?md.s:'w',r.h,md),Math.round(r.h*1000),0,'D',!!md,cutOf(r)?{ax:'v',key:'T'}:null]);
   return out;
 }
 // 全部屋の寸法を最前面にまとめて描く。数字どうしが重なるときは、寸法線を外側へずらして避ける
@@ -1824,7 +1849,7 @@ const W0=r=>r.w*S,H0=r=>r.h*S;
 let dimClash=0,planLite=false,planSmall=false,planEach=false,dimBox=[0,0,0,0];
 let dimHitL=[];
 // 寸法線をつかむための見えない線（編集画面だけ）
-function dimHits(){return dimHitL.map(q=>`<g class="dhg" data-dr="${q.r.id}" data-dk="${q.k}" style="cursor:${q.hz?'ns':'ew'}-resize"><path class="dh" d="M${q.l.map(v=>v.toFixed(1)).join(' ')}"/><rect class="dt" x="${q.b[0].toFixed(1)}" y="${q.b[1].toFixed(1)}" width="${(q.b[2]-q.b[0]).toFixed(1)}" height="${(q.b[3]-q.b[1]).toFixed(1)}"/></g>`).join('');}
+function dimHits(){return dimHitL.map(q=>`<g class="dhg" data-tag="${q.tag?q.tag.ax+q.tag.key:''}" data-dr="${q.r.id}" data-dk="${q.k}" style="cursor:${q.hz?'ns':'ew'}-resize"><path class="dh" d="M${q.l.map(v=>v.toFixed(1)).join(' ')}"/><rect class="dt" x="${q.b[0].toFixed(1)}" y="${q.b[1].toFixed(1)}" width="${(q.b[2]-q.b[0]).toFixed(1)}" height="${(q.b[3]-q.b[1]).toFixed(1)}"/></g>`).join('');}
 function planDimsAll(rs){
   dimHitL=[];
   const placed=[],fs=DIMFS;let g='';dimReachMax=0;dimClash=0;dimBox=[Infinity,Infinity,-Infinity,-Infinity];
@@ -1838,9 +1863,10 @@ function planDimsAll(rs){
   // 手で動かした寸法線を先に置き、自動の寸法線がそれを避ける
   for(const ps of rs.some(q=>q.dm)?[1,0]:[2])for(const r of rs){
     const ox=r.x*S,oy=r.y*S,ext={n:0,s:0,w:0,e:0};
+    for(const it of r.items||[])if(it.t==='alcove'){const k=alcDir(it);ext[k]=Math.max(ext[k],it.h*S+3);grow([ox+(it.x-it.w/2)*S,oy+(it.y-it.w/2)*S,ox+(it.x+it.w/2)*S,oy+(it.y+it.w/2)*S]);}
     for(const it of r.items||[])if(it.t==='door'){const k=wallOf(r,it);if(k&&swingOut(it,k)){const R=T.door.b[2]*(it.sc||1);ext[k]=Math.max(ext[k],R+3);const cx=ox+it.x*S,cy=oy+it.y*S;grow([cx-R,cy-R,cx+R,cy+R]);}}
     {const c=ps!==0&&cutOf(r);if(c){const X=c.e?W0(r):0,Y=c.s?H0(r):0,xi=c.e?X-c.w*S:c.w*S,yi=c.s?Y-c.h*S:c.h*S;g+=`<path transform="translate(${ox} ${oy})" d="M${xi} ${Y}H${X}V${yi}" fill="none" stroke="var(--dim)" stroke-width=".6"/>`;}}
-    for(let [x1,y1,x2,y2,nx,ny,o0,txt,sd=0,key='',man=false] of planDims(r)){
+    for(let [x1,y1,x2,y2,nx,ny,o0,txt,sd=0,key='',man=false,tag=null] of planDims(r)){
       if(ps===1&&!man||ps===0&&man)continue;
       const off0=o0+(man?0:ny<0?ext.n:ny>0?ext.s:nx<0?ext.w:nx>0?ext.e:0);let off=off0,bb=null;
       for(let t=0;t<6;t++){
@@ -1851,8 +1877,8 @@ function planDimsAll(rs){
         if(t===5){off=off0;bb=bbox(x1+ox,y1+oy,x2+ox,y2+oy,nx,ny,off,txt,sd);dimClash++;}
       }
       placed.push(bb);grow(bb);{const ax=x1+ox+nx*(off+4),ay=y1+oy+ny*(off+4),bx=x2+ox+nx*(off+4),by=y2+oy+ny*(off+4);grow([Math.min(ax,bx),Math.min(ay,by),Math.max(ax,bx),Math.max(ay,by)]);}dimReachMax=Math.max(dimReachMax,off);
-      {const hz=!!ny;dimHitL.push({r,k:key,hz,at:hz?y1+oy+ny*off:x1+ox+nx*off,l:[x1+ox+nx*off,y1+oy+ny*off,x2+ox+nx*off,y2+oy+ny*off],b:bb});}
-      let ds=dimSVG(x1,y1,x2,y2,nx,ny,off,txt,DIMFS,sd);if(drag&&drag.dim&&!drag.hold&&drag.r===r&&drag.k===key)ds=ds.replace(/var\(--(dim|fg)\)/g,'var(--acc)');
+      {const hz=!!ny;dimHitL.push({r,k:key,tag,hz,at:hz?y1+oy+ny*off:x1+ox+nx*off,l:[x1+ox+nx*off,y1+oy+ny*off,x2+ox+nx*off,y2+oy+ny*off],b:bb});}
+      let ds=dimSVG(x1,y1,x2,y2,nx,ny,off,txt,DIMFS,sd);if(lmShow&&tag&&!lmList(r,tag.ax).includes(tag.key))ds=ds.replace(/fill="var\(--fg\)"/g,'style="fill:#9a9a9a"');if(drag&&drag.dim&&!drag.hold&&drag.r===r&&drag.k===key)ds=ds.replace(/var\(--(dim|fg)\)/g,'var(--acc)');
       g+=`<g transform="translate(${ox} ${oy})">${ds}</g>`;
     }
   }
@@ -1895,7 +1921,8 @@ function itemPrims(r,H){
   for(const it of r.items){
     const ax=r.x+it.x,ay=r.y+it.y;
     if(isOp(it.t))continue;
-    if(BX(it.t)){out.push({pts:rect(ax,ay,-it.w/2,-it.h/2,it.w/2,it.h/2,it.t==='ps'?0:it.r),z0:it.t==='beam'?H-beamD(it,H):it.t==='obj'?objZ(it,H)[0]:0,z1:it.t==='wall'?wallZ(it,H):it.t==='beam'?H:it.t==='obj'?objZ(it,H)[1]:Math.max(.1,H-.02),ft:FT});continue;}
+    if(it.t==='alcove'||it.t==='hatch')continue;
+    if(BX(it.t)){const cf=it.t==='beam'?eff(r,'bs'+it.id).c:(it.t==='ps'||it.t==='wall')?eff(r,'i'+it.id).c:'';out.push({pts:rect(ax,ay,-it.w/2,-it.h/2,it.w/2,it.h/2,it.t==='ps'?0:it.r),z0:it.t==='beam'?H-beamD(it,H):it.t==='obj'?objZ(it,H)[0]:0,z1:it.t==='wall'?wallZ(it,H):it.t==='beam'?H:it.t==='obj'?objZ(it,H)[1]:Math.max(.1,H-.02),ft:cf||FT});continue;}
     const b=T[it.t].b,k=(it.sc||1)/S;
     if(it.t==='stairs'){
       const n=10,y0=b[1]*k,dy=b[3]*k/n,rise=Math.min(.2,Math.max(.05,(H-.2)/n)),open=it.under==='open';
@@ -1981,7 +2008,7 @@ function isoGen(r,opt={}){
       // 部屋の中を隠してしまう段差の壁は、透かして描く
       g+=s.nt&&(C.c==='ne'||C.c==='sw')?`<g opacity=".55">${b}</g>`:b;}
   }
-  const bq=[...SK('n'),...SK('w')].map(s=>quad(s,0,.09));g+=bq.map(b=>PL(b,bc,'',.6)).join('');
+  const bq=[...SK('n'),...SK('w')].map(s=>quad(s,0,.09));g+=zIso(r,quad);g+=bq.map(b=>PL(b,bc,'',.6)).join('');
   let late='',dd=null;
   for(const it of r.items){
     if(!isOp(it.t))continue;
@@ -2001,10 +2028,11 @@ function isoGen(r,opt={}){
   for(const p of itemPrims(r,H)){g+=prism(P,p.pts,p.z0,p.z1,p.ft);if(p.top)for(const t of p.top)g+=PL(t.pts.map(q=>P(q[0],q[1],t.z)),t.fill,'',.8);}
   for(const it of r.items)if(it.t==='stairs'&&it.under==='storage')g+=stairDoor(P,r,it,H);
   g+=late;
-  const qw=k=>SK(k).map(s=>quad(s,0,H)),q={floor:[flr(0)],ceil:[flr(H)],wN:qw('n'),wW:qw('w'),wS:qw('s'),wE:qw('e')};
+  const qw=k=>SK(k).filter(s=>!s.nt).map(s=>quad(s,0,H)),q={floor:[flr(0)],ceil:[flr(H)],wN:qw('n'),wW:qw('w'),wS:qw('s'),wE:qw('e')},xs2=SG.filter(s=>s.nt);
+  for(const s of xs2)q[xKey(s.k)]=[quad(s,0,H)];
   const gh=(k,def)=>{const c=G(k).c;return(c||opt.edit)?q[k].map(a=>PL(a,c||def,`fill-opacity="${c?.4:.12}" stroke-dasharray="4 3"`,.8)).join(''):'';};
   g+=gh('wS','var(--sha)')+gh('wE','var(--sha)')+gh('ceil','var(--acc)');
-  if(opt.edit)for(const k of ['floor','ceil','wS','wE','wN','wW','door','base']){
+  if(opt.edit)for(const k of ['floor','ceil','wS','wE','wN','wW',...xs2.map(s=>xKey(s.k)),'door','base']){
     const sel=k===finFace;
     for(const pq of k==='door'?(dd&&showD?[bandQ]:[]):k==='base'?bq:q[k])g+=`<polygon data-face="${k}" points="${pq.map(a=>a.join(',')).join(' ')}" fill="${sel?'var(--acc)':'transparent'}" fill-opacity=".14" stroke="${sel?'var(--acc)':'none'}" stroke-width="2.5" style="cursor:pointer"/>`;
   }
@@ -2012,20 +2040,22 @@ function isoGen(r,opt={}){
   const mc=mainC(r),at=(k,f,z)=>{const s=big(k),v=s.a+(s.b-s.a)*f;return k==='n'||k==='s'?P(x0+v,y0+s.p,z):P(x0+s.p,y0+v,z);};
   const anch={ceil:P(x0+mc[0],y0+mc[1],H),wN:at('n',.55,H*.5),wW:at('w',.55,H*.5),wS:at('s',.5,H*.5),wE:at('e',.5,H*.5),door:df,base:at('n',.8,.045),floor:P(x0+mc[0],y0+mc[1],0)};
   const mg=opt.edit||opt.all?8:30;
+  for(const s of xs2){const v=(s.a+s.b)/2;anch[xKey(s.k)]=s.k==='n'||s.k==='s'?P(x0+v,y0+s.p,H*.5):P(x0+s.p,y0+v,H*.5);}
+  if(opt.edit)for(const sf of surfs(r))if(sf.it){const it=sf.it;anch[sf.k]=P(x0+it.x,y0+it.y,sf.t==='beam'?H-.15:sf.t==='hatch'&&!wallOf(r,it)?H:H*.4);}
   return{g,anch,dband:!!dd&&showD,bb:[Math.min(...xs)-mg,Math.min(...ys)-mg-(opt.all?0:50),Math.max(...xs)+mg,Math.max(...ys)+mg]};
 }
 const cut=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
 function finView(r,opt={}){
   const o=isoGen(r,opt),b=o.bb,A=o.anch,LW=opt.all?88:140,LH=20,list=[];
-  if(opt.edit){const f=finGet(r,finFace);if(finFace!=='door'||o.dband)list.push({k:finFace,t:`${FN[finFace]}：${f.m||'型番未入力'}`,c:f.c});}
+  if(opt.edit){const f=finGet(r,finFace);if(finFace!=='door'||o.dband)list.push({k:finFace,t:`${faceName(r,finFace)}：${f.m||'型番未入力'}`,c:f.c});}
   else for(const [k,nm] of FACES){const f=finGet(r,k);if(k==='door'&&!o.dband)continue;if(f.m)list.push({k,t:`${nm} ${f.m}`,c:f.c});}
   const mx=(b[0]+b[2])/2,Ls=[],Rs=[];
-  for(const it of list)(A[it.k][0]<mx?Ls:Rs).push(it);
+  for(const it of list)((A[it.k]||A.floor)[0]<mx?Ls:Rs).push(it);
   let g=o.g+'<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--acc)"/></marker></defs>',y1=b[3];
   const place=(arr,left)=>{
-    arr.sort((p,q)=>A[p.k][1]-A[q.k][1]);let last=b[1]-LH;
+    arr.sort((p,q)=>(A[p.k]||A.floor)[1]-(A[q.k]||A.floor)[1]);let last=b[1]-LH;
     for(const it of arr){
-      const a=A[it.k],y=opt.edit?b[3]-LH-6:Math.max(a[1]-LH/2,last+LH+4),x=opt.edit?(left?b[0]+4:b[2]-LW-4):(left?b[0]-LW-10:b[2]+10);last=y;y1=Math.max(y1,y+LH);
+      const a=A[it.k]||A.floor,y=opt.edit?b[3]-LH-6:Math.max(a[1]-LH/2,last+LH+4),x=opt.edit?(left?b[0]+4:b[2]-LW-4):(left?b[0]-LW-10:b[2]+10);last=y;y1=Math.max(y1,y+LH);
       g+=`<line x1="${left?x+LW:x}" y1="${y+LH/2}" x2="${a[0]}" y2="${a[1]}" stroke="var(--acc)" stroke-width="1.2" marker-end="url(#ah)"/><rect x="${x}" y="${y}" width="${LW}" height="${LH}" rx="3" fill="var(--card)" stroke="var(--acc)"/>`;
       if(it.c)g+=`<rect x="${x+4}" y="${y+5}" width="10" height="10" fill="${it.c}" stroke="var(--wall)" stroke-width=".6"/>`;
       g+=`<text x="${x+(it.c?18:6)}" y="${y+14}" font-size="10"${(opt.all?twEst(it.t,10)>LW-(it.c?22:10):it.t.length>(it.c?12:13))?` textLength="${LW-(it.c?22:10)}" lengthAdjust="spacingAndGlyphs"`:''}>${esc(cut(it.t,30))}</text>`;
@@ -2044,7 +2074,10 @@ function finView(r,opt={}){
     g+=c+'</g>';
   }
   if(opt.edit)return{g,bb:[b[0],b[1]-4,b[2],b[3]+4]};
-  return{g,bb:[Ls.length?b[0]-LW-14:b[0],b[1]-4,Rs.length?b[2]+LW+14:b[2],y1+4]};
+  let bx0=Ls.length?b[0]-LW-14:b[0],bx1=Rs.length?b[2]+LW+14:b[2];
+  const nl=noteLines(r,Math.max(240,bx1-bx0));
+  if(nl.length){const need=Math.max(...nl.map(l=>twEst(l.t,10)))+8;if(need>bx1-bx0)bx1=bx0+need;g+=noteSVG(nl,bx0+4,y1+6);y1+=6+nl.length*13+4;}
+  return{g,bb:[bx0,b[1]-4,bx1,y1+4]};
 }
 const WALLS=[['wN','北壁','n'],['wE','東壁','e'],['wS','南壁','s'],['wW','西壁','w']];
 function compassPlan(a,R){
@@ -2063,6 +2096,7 @@ function wallElev(r,k,nm,wl,ex){
   const H=r.ht/1000,HH=H*S,hz=wl==='n'||wl==='s',len=hz?r.w:r.h,L=len*S,f=finGet(r,k),bs=finGet(r,'base'),dc=finGet(r,'door').c,fs=DIMFS,ko=DIMFS>9?DIMFS/11:1,mm=v=>Math.round(v*1000);
   let g=`<rect x="0" y="${-HH}" width="${L}" height="${HH}" fill="${f.c||'var(--room)'}" stroke="var(--wall)" stroke-width="1.2"/><rect x="0" y="${-.09*S}" width="${L}" height="${.09*S}" fill="${bs.c||'var(--card)'}" stroke="var(--wall)" stroke-width=".6"/>`;
   g+=`<path d="M-10 0H${L+10}M0 ${-HH}H${L}" stroke="var(--fg)" stroke-width="2"/><text x="${L+4}" y="${-HH+3}" font-size="${fs}">天井</text><text x="${L+4}" y="-2" font-size="${fs}">床</text>`;
+  g+=zElevUnder(r,wl,fs);
   g+=`<text x="0" y="${-HH-12}" font-size="${fs+2}" font-weight="600">${nm}</text>`;
   if(f.c||f.m){const tx=nm.length*12+8;g+=(f.c?`<rect x="${tx}" y="${-HH-20}" width="9" height="9" fill="${f.c}" stroke="var(--wall)" stroke-width=".6"/>`:'')+`<text x="${tx+(f.c?13:0)}" y="${-HH-12}" font-size="${fs}">${esc(f.m||'')}</text>`;}
   // L字：手前に出ている部分を薄い色と縦線で示す
@@ -2072,14 +2106,17 @@ function wallElev(r,k,nm,wl,ex){
   const ops=[],labs=[];
   for(const it of r.items){
     if(it.t==='stairs')continue;
+    let ext,z0=0,z1=.5,nmI;
     const d=cutOf(r)?Math.abs((hz?it.y:it.x)-wallP(r,it,wl)):{n:it.y,s:r.h-it.y,w:it.x,e:r.w-it.x}[wl],pos=wl==='n'?it.x:wl==='e'?it.y:wl==='s'?r.w-it.x:r.h-it.y;
+    if(it.t==='alcove'){if(alcDir(it)!==wl)continue;ext=it.w;z0=(it.z0||0)/1000;z1=it.zh?Math.min(H,z0+it.zh/1000):H;nmI='埋め込み収納';}
+    else if(it.t==='hatch'){if(wallOf(r,it)!==wl)continue;ext=it.w;z0=.3;z1=Math.min(H,z0+it.h);nmI='点検口（位置は目安）';}
     if(isOp(it.t)){
       if(wallOf(r,it)!==wl)continue;
       const w=T[it.t].b[2]*(it.sc||1)/S,od=opDims(it,H);
       ops.push({it,a:Math.max(0,pos-w/2),b:Math.min(len,pos+w/2),z0:od.z0,z1:od.z1});continue;
     }
-    let ext,z0=0,z1=.5,nmI;
-    if(it.t==='wall'||it.t==='beam'){const c0=Math.abs(Math.cos(it.r*Math.PI/180)),s0=Math.abs(Math.sin(it.r*Math.PI/180)),pd=hz?it.w*s0+it.h*c0:it.w*c0+it.h*s0;if(d-pd/2>.3)continue;ext=hz?it.w*c0+it.h*s0:it.w*s0+it.h*c0;if(it.t==='beam'){z0=H-beamD(it,H);z1=H;nmI='梁';}else{z1=wallZ(it,H);nmI='壁';}}
+    if(it.t==='alcove'||it.t==='hatch'){}
+    else if(it.t==='wall'||it.t==='beam'){const c0=Math.abs(Math.cos(it.r*Math.PI/180)),s0=Math.abs(Math.sin(it.r*Math.PI/180)),pd=hz?it.w*s0+it.h*c0:it.w*c0+it.h*s0;if(d-pd/2>.3)continue;ext=hz?it.w*c0+it.h*s0:it.w*s0+it.h*c0;if(it.t==='beam'){z0=H-beamD(it,H);z1=H;nmI='梁';}else{z1=wallZ(it,H);nmI='壁';}}
     else if(it.t==='obj'){const c0=Math.abs(Math.cos(it.r*Math.PI/180)),s0=Math.abs(Math.sin(it.r*Math.PI/180)),pd=hz?it.w*s0+it.h*c0:it.w*c0+it.h*s0;if(d-pd/2>.3)continue;ext=hz?it.w*c0+it.h*s0:it.w*s0+it.h*c0;[z0,z1]=objZ(it,H);nmI=(it.nm||'物')+(it.hm?' H'+mm(z1-z0):'');}
     else if(it.t==='ps'){if(d>.5)continue;ext=hz?it.w:it.h;z1=Math.max(.1,H-.02);nmI='PS';}
     else{
@@ -2105,7 +2142,7 @@ function wallElev(r,k,nm,wl,ex){
       else if(it.t==='rail')g+=`<rect x="${x0}" y="${my}" width="${Math.max(wpx,18)}" height="${Math.max(mh,5)}" rx="2.5" ${sf}/><path d="M${x0+3} ${my+Math.max(mh,5)}V${my+Math.max(mh,5)+4}M${x0+Math.max(wpx,18)-3} ${my+Math.max(mh,5)}V${my+Math.max(mh,5)+4}" ${sf2}/>`;
       else g+=`<rect x="${mx}" y="${my}" width="${mw}" height="${mh}" ${sf}/>`;
     }
-    if((!BX(it.t)||it.t==='obj')&&!OPT.includes(it.t))labs.push({x:cxp,top:topY,txt:nmI+(z0>.01&&it.t!=='toilet'?' 床から'+mm(z0):'')});
+    if((!BX(it.t)||it.t==='obj'||it.t==='hatch')&&!OPT.includes(it.t))labs.push({x:cxp,top:topY,txt:nmI+(z0>.01&&it.t!=='toilet'&&it.t!=='hatch'?' 床から'+mm(z0):'')});
   }
   labs.sort((a,b)=>a.x-b.x);
   const lv=[];let lg='';
@@ -2133,7 +2170,7 @@ function wallElev(r,k,nm,wl,ex){
       if(detail&&mh)g+=dimSVG(o.b*S,-o.z0*S,o.b*S,top,1,0,fs+6,mm(o.z1-o.z0),fs);
       if(detail&&ms&&o.z0>.01)g+=dimSVG(o.a*S,0,o.a*S,-o.z0*S,-1,0,8*ko,mm(o.z0),fs);}
   }
-  g+=lg;
+  g+=zElevTop(r,wl,fs);g+=lg;
   const okO=detail&&ops.length&&ops.every(o=>o.it.wm);let pts=[0];if(okO||jg===null)for(const o of ops)pts.push(o.a,o.b);pts.push(len);for(let i=1;i<pts.length;i++)if(pts[i]<pts[i-1])pts[i]=pts[i-1];
   pts=withBrk(pts,jg);
   let lo=0;if(okO||jg!==null){
@@ -2165,13 +2202,13 @@ function frontGen(r,mode,ex){
   if((row||mode==='grid')&&DIMFS===9)g=g.replace(/font-size="(7|9|11)"/g,(m,n)=>`font-size="${{7:11,9:13,11:15}[n]}"`);
   return{g,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
 }
-function finChips(r){return FACES.map(([k,nm])=>{const f=finGet(r,k);return `<button class="chip${k===finFace?' on':''}" data-face="${k}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle;border:1px solid var(--line);background:${f.c||'transparent'}"></span>${nm}</button>`;}).join('');}
+function finChips(r){if(!FN[finFace]&&!surf(r,finFace))finFace='wN';return [...FACES,...surfs(r).map(q=>[q.k,q.nm])].map(([k,nm])=>{const f=eff(r,k);return `<button class="chip${k===finFace?' on':''}" data-face="${k}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle;border:1px solid var(--line);background:${f.c||'transparent'}"></span>${nm}</button>`;}).join('');}
 let finZ=1,finHide={c:false,e:true,t:true};
 function applyTop(){document.body.classList.toggle('tophide',lay==='fin'&&finHide.t);}
 function finSvg(r){const o=finView(r,{edit:true}),b=o.bb;return `<svg viewBox="${b[0]} ${b[1]} ${b[2]-b[0]} ${b[3]-b[1]}" style="width:${finZ*100}%;height:${finZ*100}%;display:block">${o.g}</svg>`;}
 function finEd(r){
-  const f=finGet(r,finFace),w=finFace.length===2&&finFace[0]==='w',hasD=r.items.some(i=>i.t==='door'||i.t==='slide');
-  return `<div class="row"><label class="tg"><input type="checkbox" id="finDshow"${r.dshow!==false?' checked':''}><i></i>ドア上壁紙を表示</label><span class="hint" style="font-size:12px">${hasD?'ドアの位置に自動で連動':'ドアを置くと表示されます'}</span></div>`+`<div class="row"><label>${FN[finFace]}の色</label>${PAL.map(c=>`<button class="sw" data-col="${c}" style="background:${c}"></button>`).join('')}<input type="color" id="finCol" value="${f.c||'#ffffff'}" style="width:40px;height:30px;padding:0"><button data-col="">色なし</button>${w?'<button data-wall4="1">壁4面に同色・同品番</button>':''}</div><div class="row"><label>型番<input type="text" id="finM" value="${esc(f.m)}" placeholder="型番を入力" style="width:180px"></label><button class="danger" data-fclr="1">内装情報を一括削除</button></div>`;
+  const f=finGet(r,finFace),w=finFace.length===2&&finFace[0]==='w',q=surf(r,finFace),noCol=q&&q.t==='beam'&&f.mode!=='other',hasD=r.items.some(i=>i.t==='door'||i.t==='slide');
+  return `<div class="row"><label class="tg"><input type="checkbox" id="finDshow"${r.dshow!==false?' checked':''}><i></i>ドア上壁紙を表示</label><span class="hint" style="font-size:12px">${hasD?'ドアの位置に自動で連動':'ドアを置くと表示されます'}</span></div>`+finHead(r,finFace)+(noCol?'':`<div class="row"><label>${faceName(r,finFace)}の色</label>${PAL.map(c=>`<button class="sw" data-col="${c}" style="background:${c}"></button>`).join('')}<input type="color" id="finCol" value="${f.c||'#ffffff'}" style="width:40px;height:30px;padding:0"><button data-col="">色なし</button>${w?'<button data-wall4="1">壁4面に同色・同品番</button>':''}</div><div class="row"><label>型番<input type="text" id="finM" value="${esc(f.m)}" placeholder="型番を入力" style="width:180px"></label></div>`+splitEd(r,finFace))+'<div class="row"><button class="danger" data-fclr="1">内装情報を一括削除</button></div>';
 }
 // 全部屋の内装を並べて見る：枠の中でいちばん大きく描ける列数を選ぶ
 function finGrid(w,h){
@@ -2193,7 +2230,7 @@ function layerPrev(k){
     return `<div style="display:flex;flex-direction:column;height:100%;gap:6px"><div class="row" style="flex:none">${chips}</div><div class="hint" style="font-size:12px;flex:none">正面図：${esc(r.name)}　単位mm（上の部屋の表示欄で切り替え）</div><svg viewBox="${b[0]} ${b[1]} ${b[2]-b[0]} ${b[3]-b[1]}" style="flex:1;min-height:0;width:100%;display:block">${o.g}</svg></div>`;
   }
   if(finAll&&rooms.length>1)return finAllPrev(r);
-  return `<div id="finWrap" class="${finHide.c?'hc ':''}${finHide.e?'he':''}" style="display:flex;flex-direction:column;height:100%;gap:6px"><div class="row" style="flex:none;gap:6px">${[['t','上部'],['c','面の選択'],['e','色・型番']].map(([k,n])=>`<button class="chip${finHide[k]?'':' on'}" data-fold="${k}">${n} ${finHide[k]?'▸':'▾'}</button>`).join('')}<button data-fsheet="1" class="chip">保存</button><input type="range" id="fz" min="50" max="300" step="5" value="${Math.round(finZ*200)}" style="width:80px" title="倍率"></div>${finTabs(r)}<div id="finChips" class="row" style="flex:none">${finChips(r)}</div><div id="finSvg" style="flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch">${finSvg(r)}</div><div id="finEd" style="flex:none;display:flex;flex-direction:column;gap:6px">${finEd(r)}</div></div>`;
+  return `<div id="finWrap" class="${finHide.c?'hc ':''}${finHide.e?'he':''}" style="display:flex;flex-direction:column;height:100%;gap:6px"><div class="row" style="flex:none;gap:6px">${[['t','上部'],['c','面の選択'],['e','色・型番']].map(([k,n])=>`<button class="chip${finHide[k]?'':' on'}" data-fold="${k}">${n} ${finHide[k]?'▸':'▾'}</button>`).join('')}<button data-fsheet="1" class="chip">保存</button><input type="range" id="fz" min="50" max="300" step="5" value="${Math.round(finZ*200)}" style="width:80px" title="倍率"></div>${finTabs(r)}<div id="finChips" class="row" style="flex:none">${finChips(r)}</div><div id="finSvg" style="flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch">${finSvg(r)}</div><div id="finEd" style="flex:none;display:flex;flex-direction:column;gap:6px">${finEd(r)}</div>${finExtra(r)}</div>`;
 }
 function refreshPrev(){if(lay!=='plan')document.getElementById('prev').innerHTML=layerPrev(lay);}
 function finPart(){const r=finRoom();if(!r)return;document.getElementById('finSvg').innerHTML=finSvg(r);document.getElementById('finChips').innerHTML=finChips(r);}
@@ -2203,14 +2240,23 @@ document.getElementById('prev').addEventListener('click',e=>{
   const fd=e.target.closest('[data-fold]');if(fd){finHide[fd.dataset.fold]=!finHide[fd.dataset.fold];applyTop();refreshPrev();return;}
   if(e.target.closest('[data-fsheet]')){document.getElementById('dl').click();return;}
   const fm=e.target.closest('[data-frm]');if(fm){finAll=fm.dataset.frm==='all';if(finAll){refreshPrev();return;}selR=+fm.dataset.frm;selI=null;drawInfo();refreshPrev();return;}
-  const f=e.target.closest('[data-face]');if(f){finFace=f.dataset.face;if(f.tagName.toLowerCase()==='polygon')finHide.e=false;refreshPrev();return;}
+  const f=e.target.closest('[data-face]');if(f){finFace=f.dataset.face;if(f.tagName.toLowerCase()==='polygon'||!FN[finFace])finHide.e=false;refreshPrev();return;}
+  {const b=e.target.closest('[data-bm],[data-spt],[data-spc],[data-cn],[data-reset]'),q=b&&finRoom();if(q){const d=b.dataset;
+    if(d.bm!==undefined)finSet(q,finFace,{mode:d.bm});
+    else if(d.cn!==undefined)q.corner=d.cn;
+    else if(d.reset!==undefined){if(q.fin)delete q.fin[finFace];}
+    else if(d.spt!==undefined){const g0=finGet(q,finFace);if(!d.spt){if(q.fin&&q.fin[finFace])delete q.fin[finFace].sp;}else finSet(q,finFace,{sp:Object.assign({m:'',c:''},g0.sp,{t:d.spt})});}
+    else{const g0=finGet(q,finFace);if(g0.sp)finSet(q,finFace,{sp:Object.assign({},g0.sp,{c:d.spc})});}
+    persist();refreshPrev();return;}}
   const c=e.target.closest('[data-col]');if(c){finCol(c.dataset.col);return;}
-  if(e.target.closest('[data-wall4]')){const r=finRoom();if(!r)return;const g0=finGet(r,finFace);for(const k of ['wN','wE','wS','wW'])finSet(r,k,{c:g0.c,m:g0.m});persist();refreshPrev();return;}
+  if(e.target.closest('[data-wall4]')){const r=finRoom();if(!r)return;const g0=finGet(r,finFace);const src=eff(r,finFace);for(const k of ['wN','wE','wS','wW']){finSet(r,k,{c:g0.c,m:g0.m});delete r.fin[k].sp;if(src.sp&&src.sp.t==='ud')r.fin[k].sp=Object.assign({},src.sp);}for(const k of ['xN','xE','xS','xW'])delete r.fin[k];persist();refreshPrev();return;}
   if(e.target.closest('[data-fclr]')){document.getElementById('clrDlg').classList.add('on');return;}
 });
 document.getElementById('prev').addEventListener('input',e=>{
   const r=finRoom();if(!r)return;
   if(e.target.id==='fz'){setFinZ(+e.target.value/200);syncZs();return;}
+  if(e.target.id==='finMemo'){r.memo=e.target.value;persist();return;}
+  if(/^sp(H|X|W|Z|Zh|M)$/.test(e.target.id)){const g0=finGet(r,finFace);if(g0.sp){const k={spH:'h',spX:'x',spW:'w',spZ:'z',spZh:'zh',spM:'m'}[e.target.id];finSet(r,finFace,{sp:Object.assign({},g0.sp,{[k]:k==='m'?e.target.value:Math.max(0,Math.round(+e.target.value||0))})});persist();finPart();}return;}
   if(e.target.id==='finM'){finSet(r,finFace,{m:e.target.value});persist();finPart();}
   else if(e.target.id==='finCol')finCol(e.target.value);
   else if(e.target.id==='finDshow'){r.dshow=e.target.checked;persist();finPart();}
@@ -2230,8 +2276,8 @@ function stepSync(){const st=lay==='fin'?2:1,el=document.getElementById('stp'),b
   el.textContent=`手順 ${st}/3 ${st===1?'間取り':'内装'}`;b.textContent=nxArm?'もう一度押すと保存へ ›':st===1?'次へ：内装 ›':'次へ：保存 ›';}
 document.getElementById('nx').onclick=()=>{
   if(lay!=='fin'){nxArm=false;showLay('fin');return;}
-  const ut=unmTxt(unmeas());
-  if(ut&&!nxArm){nxArm=true;stepSync();say('⚠ 未測があります：'+ut+'（入力しない場合は、もう一度「次へ」で保存へ進みます）',6000);setTimeout(()=>{nxArm=false;stepSync();},5000);return;}
+  const bu=beamUnset(),ut=[unmTxt(unmeas()),bu?'梁の貼り方が未設定'+bu+'か所':''].filter(Boolean).join('・');
+  if(ut&&!nxArm){nxArm=true;stepSync();say('⚠ 未入力があります：'+ut+'（入力しない場合は、もう一度「次へ」で保存へ進みます）',6000);setTimeout(()=>{nxArm=false;stepSync();},5000);return;}
   nxArm=false;stepSync();document.getElementById('dl').click();};
 stepSync();
 
@@ -2304,8 +2350,11 @@ function sheetBuild(){
   const multi=floors.filter(f=>f.rooms.length).length>1,grp0=multi?floors.filter(f=>f.rooms.length):[{n:'',rooms}],W=land?1200:849,th=(2+grp0.reduce((q,f)=>q+f.rooms.length,0))*rh,rhs0=land?46:54,pf=sheetPaper==='A3'?420/297:1;let over=false,nTxt='';
   const hasFin=rooms.some(r=>FACES.some(([k])=>{const f=finGet(r,k);return f.m||f.c;})),th2=hasFin?rh+rhs0*rooms.length+40:0;
   const SP=specLayout(W-pad*2,land),th3=SP.h;
-  const ord=CASE&&CASE.spec,H=Math.max(land?849:1200,top+(ord?(land?430:560):(land?260:340))+30+th+th2+th3+50);
-  const aw=W-pad*2,ty=H-th-th2-th3-50,ph=ty-30-top,X=pad,Y=top;
+  const shown=!sheetLay.fin?[]:(finAll&&rooms.length>1?rooms:[sr]);
+  const memoL=[];for(const q of rooms){if(shown.includes(q))continue;const ls=noteLines(q,(W-pad*2-20)*10/12);if(ls.length)memoL.push({t:'【'+q.name+'】',red:false},...ls);}
+  const th4=memoL.length?memoL.length*15+44:0;
+  const ord=CASE&&CASE.spec,H=Math.max(land?849:1200,top+(ord?(land?430:560):(land?260:340))+30+th+th2+th3+th4+50);
+  const aw=W-pad*2,ty=H-th-th2-th3-th4-50,ph=ty-30-top,X=pad,Y=top;
   const L=['plan','front','fin'].filter(k=>sheetLay[k]),names={plan:'平面図',front:'正面図',fin:'内装指定'},n=L.length;
   let fr;
   if(n===1)fr=[[L[0],X,Y,aw,ph]];
@@ -2377,7 +2426,195 @@ function sheetBuild(){
     });
   }
   if(th3)t+=specSVG(SP,pad,ty+th+th2+40);
+  if(th4){const y4=ty+th+th2+th3+34;t+=`<text x="${pad}" y="${y4}" font-size="18" font-weight="700">内装の追加指定・メモ</text>`+noteSVG(memoL,pad+4,y4+6,12);}
   return{svg:(t+'</svg>').replace(/var\((--[a-z]+)\)/g,(m,k)=>LIGHT[k]||'#000'),W,H,pf,over};
+}
+// ===== z20：L字の寸法入力・内装の細かい指定・埋め込み収納・メモ =====
+const SIDE={n:'wN',e:'wE',s:'wS',w:'wW'},KDIR={wN:'n',wE:'e',wS:'s',wW:'w'};
+const xKey=d=>'x'+d.toUpperCase(),mmv=v=>Math.round(v*1000);
+const hasF=f=>!!(f&&(f.m||f.c));
+const ftxt=f=>f.m||(f.c?'色のみ指定':'未指定');
+const wname=d=>wallCard(SIDE[d])+'壁';
+const alcDir=it=>({0:'n',90:'e',180:'s',270:'w'})[((Math.round((it.r||0)/90)*90)%360+360)%360];
+function nearKey(r,it){let best=null,bd=1e9;for(const s of segs(r)){const hz=s.k==='n'||s.k==='s',al=hz?it.x:it.y,d=Math.hypot((hz?it.y:it.x)-s.p,Math.max(0,s.a-al,al-s.b));if(d<bd){bd=d;best=s;}}return best.nt?xKey(best.k):SIDE[best.k];}
+// 6面の壁と天井・床などのほかに指定できる面
+function surfs(r){
+  const o=[],cnt={},tot={};
+  for(const s of segs(r))if(s.nt)o.push({k:xKey(s.k),t:'notch',dir:s.k,nm:wname(s.k)+'（L字部分）'});
+  const kind=it=>it.t==='slide'?(wallOf(r,it)?'slide':null):['ps','wall','beam','hatch','alcove'].includes(it.t)?it.t:null;
+  for(const it of r.items){const t=kind(it);if(t)tot[t]=(tot[t]||0)+1;}
+  for(const it of r.items){const t=kind(it);if(!t)continue;cnt[t]=(cnt[t]||0)+1;const no=tot[t]>1?cnt[t]:'',id=it.id;
+    if(t==='slide')o.push({k:'s'+id,t:'pocket',it,nm:'引戸'+no+'の戸袋側の内側'});
+    else if(t==='ps')o.push({k:'i'+id,t:'struct',it,nm:'パイプスペース'+no});
+    else if(t==='wall')o.push({k:'i'+id,t:'struct',it,nm:'壁（構造物）'+no});
+    else if(t==='beam'){o.push({k:'bs'+id,t:'beam',it,nm:'梁'+no+'の側面'});o.push({k:'bb'+id,t:'beam',it,nm:'梁'+no+'の下面'});}
+    else if(t==='hatch')o.push({k:'i'+id,t:'hatch',it,nm:'点検口'+no});
+    else o.push({k:'i'+id,t:'alc',it,nm:'埋め込み収納'+no+'の中'});
+  }
+  return o;
+}
+const surf=(r,k)=>surfs(r).find(q=>q.k===k);
+const faceName=(r,k)=>FN[k]||(surf(r,k)||{}).nm||'';
+const isWallFace=(r,k)=>!!KDIR[k]||(surf(r,k)||{}).t==='notch';
+function around(r,it){return it.t==='hatch'&&!wallOf(r,it)?finGet(r,'ceil'):eff(r,nearKey(r,it));}
+// その面に実際に貼るもの
+function eff(r,k){
+  if(FN[k])return finGet(r,k);
+  const q=surf(r,k),f=finGet(r,k);
+  if(!q)return f;
+  if(q.t==='notch'){if(hasF(f)||f.sp)return f;const b=finGet(r,SIDE[q.dir]);if(b.sp&&b.sp.t!=='ud')delete b.sp;return b;}
+  if(q.t==='alc')return f;
+  if(q.t==='beam')return f.mode==='ceil'?finGet(r,'ceil'):f.mode==='wall'?eff(r,nearKey(r,q.it)):f;
+  return hasF(f)?f:around(r,q.it);
+}
+const beamUnsetKey=(r,k)=>{const f=finGet(r,k);return !f.mode||(f.mode==='other'&&!hasF(f));};
+const beamUnsetRoom=r=>surfs(r).filter(q=>q.t==='beam'&&beamUnsetKey(r,q.k));
+const beamUnset=()=>floors.reduce((a,f)=>a+f.rooms.reduce((b,r)=>b+beamUnsetRoom(r).length,0),0);
+// 出隅（L字のへこみの角）：2面の仕上げが違うときだけ知らせる
+function cornerDiff(r){if(!cutOf(r))return false;const q=surfs(r).filter(s=>s.t==='notch').map(s=>{const f=eff(r,s.k);return (f.m||'')+'|'+(f.c||'')+'|'+(f.sp?JSON.stringify(f.sp):'');});return q.length===2&&q[0]!==q[1];}
+const CORNER={wrap:'巻き込み',trim:'見切り材'};
+// 壁沿いの範囲（室内から見て左からの距離 → 部屋の座標）
+const elevToWall=(r,d,a,b)=>{const len=d==='n'||d==='s'?r.w:r.h;return d==='s'||d==='w'?[len-b,len-a]:[a,b];};
+function partRange(r,s,sp){const [e0,e1]=elevSeg(r,s.k,s),a=Math.min(e1,e0+(sp.x||0)/1000),b=Math.max(a,Math.min(e1,a+(sp.w||0)/1000));return elevToWall(r,s.k,a,b);}
+function zRange(r,sp){const H=r.ht/1000;if(sp.t==='ud')return [0,Math.max(0,Math.min(H,(sp.h||0)/1000))];const z0=Math.max(0,Math.min(H,(sp.z||0)/1000));return [z0,sp.zh?Math.min(H,z0+sp.zh/1000):H];}
+// 貼らない範囲（埋め込み収納・「後ろは貼らない」にした物）
+function noPaste(r){
+  const o=[],H=r.ht/1000;
+  for(const it of r.items){
+    if(it.t==='alcove'){const d=alcDir(it),al=d==='n'||d==='s'?it.x:it.y,z0=(it.z0||0)/1000;o.push({it,d,a:al-it.w/2,b:al+it.w/2,z0,z1:it.zh?Math.min(H,z0+it.zh/1000):H,nm:'埋め込み収納'});continue;}
+    if(!it.nb||isOp(it.t))continue;
+    const k=nearKey(r,it),s=segs(r).find(q=>(q.nt?xKey(q.k):SIDE[q.k])===k),e=itemExt(it),hz=s.k==='n'||s.k==='s';
+    const gap=s.k==='n'?it.y+e.y0-s.p:s.k==='s'?s.p-(it.y+e.y1):s.k==='w'?it.x+e.x0-s.p:s.p-(it.x+e.x1);
+    if(gap>.3)continue;
+    let z=[0,.8];if(it.t==='obj')z=objZ(it,H);else if(HZ[it.t])z=HZ[it.t];
+    o.push({it,d:s.k,a:hz?it.x+e.x0:it.y+e.y0,b:hz?it.x+e.x1:it.y+e.y1,z0:z[0],z1:Math.min(H,z[1]),nm:it.t==='obj'?(it.nm||'物'):T[it.t]?T[it.t].n:'物'});
+  }
+  return o;
+}
+// 図面に文字で書く追加の指定
+function finNotes(r){
+  const o=[],add=(t,red)=>o.push({t,red:!!red});
+  const sp=(nm,f)=>{const s=f.sp;if(!s)return false;
+    if(s.t==='ud')add(`${nm}：床から${s.h||'（高さ未入力）'}まで ${ftxt(s)}／その上 ${ftxt(f)}`,!s.h);
+    else add(`${nm}：左から${s.x||0}の位置に幅${s.w||'（未入力）'}${s.zh?'・床から'+(s.z||0)+'・高さ'+s.zh:s.z?'・床から'+s.z+'〜天井':'・床から天井'} ${ftxt(s)}／ほかは ${ftxt(f)}`,!s.w);
+    return true;};
+  for(const k of ['wN','wE','wS','wW'])sp(wallCard(k)+'壁',finGet(r,k));
+  for(const q of surfs(r)){const f=finGet(r,q.k);
+    if(q.t==='beam'){const u=beamUnsetKey(r,q.k);add(`${q.nm}：${u?'未設定':f.mode==='ceil'?'天井と同じ':f.mode==='wall'?'壁と同じ':ftxt(f)}`,u);continue;}
+    if(q.t==='notch'&&f.sp){sp(q.nm,f);continue;}
+    if(hasF(f))add(`${q.nm}：${ftxt(f)}`);
+  }
+  if(cornerDiff(r))add('出隅（L字の角）：'+(CORNER[r.corner]||'仕上げが違います。貼り方が未定'),!r.corner);
+  for(const n of noPaste(r))add(`${n.nm}（${wname(n.d)}）の後ろは貼らない`);
+  return o;
+}
+function noteLines(r,width){
+  const out=[],n=Math.max(8,Math.floor(width/10));
+  const push=(t,red)=>wrapC(t,n).forEach(l=>out.push({t:l,red}));
+  for(const q of finNotes(r))push('・'+q.t,q.red);
+  String(r.memo||'').split('\n').filter(s=>s.trim()).forEach((l,i)=>push((i?'　　　':'メモ：')+l,false));
+  return out;
+}
+const noteSVG=(lines,x,y,fs=10)=>lines.map((l,i)=>`<text x="${x}" y="${y+fs+i*(fs+3)}" font-size="${fs}"${l.red?' fill="#c0392b" font-weight="700"':''}>${esc(l.t)}</text>`).join('');
+// 正面図の重ね描き
+function elevSeg(r,d,s){const len=d==='n'||d==='s'?r.w:r.h;return d==='s'||d==='w'?[len-s.b,len-s.a]:[s.a,s.b];}
+function zElevUnder(r,d,fs){
+  let g='';const H=r.ht/1000,len=d==='n'||d==='s'?r.w:r.h;
+  const label=(x,y,w,t)=>{const f=Math.min(fs,(w-4)/Math.max(1,twEst(t,1)));return f<5?'':`<text x="${x}" y="${y}" font-size="${f.toFixed(1)}" text-anchor="middle" style="paint-order:stroke;stroke:var(--room);stroke-width:3px">${esc(t)}</text>`;};
+  const splits=(f,a,b)=>{const s=f.sp;if(!s)return;let [za,zb]=zRange(r,s),x0=a,x1=b;
+    if(s.t==='part'){const p0=Math.min(b,a+(s.x||0)/1000),p1=Math.min(b,p0+(s.w||0)/1000);if(p1<=p0)return;x0=p0;x1=p1;}
+    if(zb<=za)return;
+    g+=`<rect x="${x0*S}" y="${-zb*S}" width="${(x1-x0)*S}" height="${(zb-za)*S}" fill="${s.c||'var(--shb)'}" stroke="var(--wall)" stroke-width="1" stroke-dasharray="5 3"/>`+label((x0+x1)/2*S,-za*S-6,(x1-x0)*S,s.m||'貼り分け');};
+  {const f=finGet(r,SIDE[d]),m=segs(r).find(s=>s.k===d&&!s.nt),sp=f.sp&&f.sp.t==='part'&&m?elevSeg(r,d,m):[0,len];splits(f,sp[0],sp[1]);}
+  for(const s of segs(r).filter(s=>s.k===d&&s.nt)){const [a,b]=elevSeg(r,d,s),own=finGet(r,xKey(d));
+    if(hasF(own)||own.sp){g+=`<rect x="${a*S}" y="${-H*S}" width="${(b-a)*S}" height="${H*S}" fill="${own.c||'var(--room)'}" stroke="var(--wall)" stroke-width=".8"/>`+label((a+b)/2*S,-H*S/2,(b-a)*S,own.m||'');splits(own,a,b);}}
+  return g;
+}
+function zElevTop(r,d,fs){
+  let g='';
+  for(const n of noPaste(r)){if(n.d!==d)continue;const len=d==='n'||d==='s'?r.w:r.h,[a0,b0]=elevToWall(r,d,n.a,n.b),a=Math.max(0,a0),b=Math.min(len,b0);if(b<=a||n.z1<=n.z0)continue;
+    const x=a*S,y=-n.z1*S,w=(b-a)*S,h=(n.z1-n.z0)*S,al=n.it.t==='alcove';
+    g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#888" fill-opacity="${al?.22:.14}" stroke="var(--wall)" stroke-width="${al?1.6:1}" ${al?'':'stroke-dasharray="4 3"'}/><path d="M${x} ${y+h}L${x+w} ${y}" stroke="var(--wall)" stroke-width=".5"/>`;
+    const ts=al?['収納','貼らない']:['後ろは','貼らない'],f=Math.max(5,Math.min(fs,(w-2)/4));
+    g+=ts.map((t,i)=>`<text x="${x+w/2}" y="${y+h/2+(i?f:-2)}" font-size="${f.toFixed(1)}" text-anchor="middle" style="paint-order:stroke;stroke:var(--room);stroke-width:3px">${t}</text>`).join('');}
+  return g;
+}
+// 立体図の重ね描き
+function zIso(r,quad){
+  let g='';const SG=segs(r);
+  const poly=(q,fill,op,x='')=>`<polygon points="${q.map(a=>a.join(',')).join(' ')}" fill="${fill}" fill-opacity="${op}" stroke="var(--wall)" stroke-width=".7" ${x}/>`;
+  for(const s of SG){const d=s.k,back=d==='n'||d==='w',own=finGet(r,xKey(d)),H=r.ht/1000;
+    if(s.nt&&hasF(own)&&own.c)g+=poly(quad(s,0,H),own.c,back?.95:.4);
+    const f=s.nt?eff(r,xKey(d)):finGet(r,SIDE[d]),p=f.sp;
+    if(!p)continue;let q0=s.a,q1=s.b;
+    if(p.t==='part'){const [a,b]=partRange(r,s,p);q0=Math.max(q0,a);q1=Math.min(q1,b);}
+    const [za,zb]=zRange(r,p);if(q1>q0&&zb>za)g+=poly(quad(s,za,zb,q0,q1),p.c||'var(--shb)',back?.9:.4,'stroke-dasharray="4 3"');
+  }
+  for(const n of noPaste(r)){const s=SG.filter(q=>q.k===n.d).find(q=>(n.a+n.b)/2>=q.a-1e-6&&(n.a+n.b)/2<=q.b+1e-6);if(!s)continue;
+    const a=Math.max(s.a,n.a),b=Math.min(s.b,n.b);if(b>a&&n.z1>n.z0)g+=poly(quad(s,n.z0,n.z1,a,b),'#777',n.it.t==='alcove'?.45:.25,'stroke-dasharray="3 2"');}
+  return g;
+}
+// L字の寸法：測った長さを入れ、残りは自動で計算する（T=全体、N=へこみ側、M=残り）
+let lmShow=true,lmAsk=null;
+const lmList=(r,ax)=>(r.lm&&r.lm[ax])||['T'];
+function setLm(r,ax,key,v){
+  const tot=ax==='h'?r.w:r.h,c=ax==='h'?'w':'h';
+  const val={T:tot,N:r.cut[c],M:tot-r.cut[c]};val[key]=v;
+  const list=[key,...lmList(r,ax).filter(k=>k!==key)].slice(0,2);
+  let T2=val.T,N2=val.N;
+  if(list.length===1){if(key==='M')N2=T2-val.M;}
+  else{const rest=['T','N','M'].find(k=>!list.includes(k));if(rest==='T')T2=val.N+val.M;else if(rest==='N')N2=val.T-val.M;}
+  const mx=ax==='h'?20:16;
+  if(!(N2>=.05&&T2-N2>=.05-1e-9&&T2>=.1&&T2<=mx))return false;
+  if(ax==='h')r.w=+T2.toFixed(4);else r.h=+T2.toFixed(4);
+  r.cut[c]=+N2.toFixed(4);r.lm=r.lm||{};r.lm[ax]=list;return true;
+}
+function lmOpen(r,tag){
+  lmAsk={r,tag};const c=cutOf(r),tot=tag.ax==='h'?r.w:r.h,n=tag.ax==='h'?c.w:c.h,v=tag.key==='T'?tot:tag.key==='N'?n:tot-n;
+  const i=document.getElementById('lmIn');i.value=mmv(v);document.getElementById('lmErr').textContent='';document.getElementById('lmDlg').classList.add('on');setTimeout(()=>{i.focus();i.select();},50);
+}
+function lmDone(ok){
+  const d=document.getElementById('lmDlg');
+  if(ok&&lmAsk){const v=+document.getElementById('lmIn').value/1000;if(!setLm(lmAsk.r,lmAsk.tag.ax,lmAsk.tag.key,v)){document.getElementById('lmErr').textContent='この長さだと、ほかの辺の長さが足りなくなります';return;}draw();drawPanel();}
+  lmAsk=null;d.classList.remove('on');
+}
+function shapeRow(r){
+  const c=cutOf(r);
+  let h=`<div class="row"><span class="hint" style="font-size:12px">部屋の形</span><button class="chip${c?'':' on'}" data-lc="">四角</button><button class="chip${c?' on':''}" data-lc="${c?c.c:'ne'}">L字</button>`;
+  if(c)h+=`<span class="lpick">${[['nw','左上'],['ne','右上'],['sw','左下'],['se','右下']].map(([v,n])=>`<button data-lc="${v}" aria-label="${n}がへこむ" class="${c.c===v?'on':''}">${c.c===v?'へこみ':''}</button>`).join('')}</span><span class="hint" style="font-size:12px;flex-basis:100%">上の四角で、へこんでいる角を押します。<br>長さは、図の寸法の数字を押して入れます（黒＝入力した値、灰色＝自動計算）。</span>`;
+  return h+'</div>';
+}
+// 物の入力欄
+function alcoveRow(it){
+  if(it.t==='alcove')return `<div class="row"><span class="tag">埋め込み収納</span><label>間口<input type="number" id="aW" step="10" min="100" max="5000" value="${mmv(it.w)}">mm</label><label>奥行<input type="number" id="aD" step="10" min="50" max="3000" value="${mmv(it.h)}">mm</label><label>高さ<input type="number" id="aH" step="10" min="100" placeholder="天井まで" value="${it.zh||''}">mm</label><label>床から<input type="number" id="aZ" step="10" min="0" value="${it.z0||0}">mm</label></div><div class="hint" style="font-size:12px">壁の近くに置くと壁に付きます。この範囲の壁は貼りません。</div><div class="row"><button data-act="dupitem">複製</button><button class="danger" data-act="delitem">削除</button></div>`;
+  return `<div class="row"><span class="tag">点検口</span><label>W<input type="number" id="aW" step="10" min="100" max="2000" value="${mmv(it.w)}">mm</label><label>H<input type="number" id="aD" step="10" min="100" max="2000" value="${mmv(it.h)}">mm</label><button data-act="dupitem">複製</button><button class="danger" data-act="delitem">削除</button></div><div class="hint" style="font-size:12px">壁の近くに置くと壁の点検口、部屋の中ほどは天井の点検口になります。</div>`;
+}
+const nbRow=it=>isOp(it.t)||OPT.includes(it.t)||['ps','wall','beam','hatch','alcove'].includes(it.t)?'':`<div class="row"><label>後ろの壁</label><button class="chip${it.nb?'':' on'}" data-nb="0">貼る</button><button class="chip${it.nb?' on':''}" data-nb="1">貼らない</button></div>`;
+const alcG=(hw,hh,it)=>`<rect x="${-hw}" y="${-hh}" width="${hw*2}" height="${hh*2}" fill="var(--room)" stroke="none"/><path d="M${-hw} ${hh}V${-hh}H${hw}V${hh}" fill="none" stroke="var(--wall)" stroke-width="1.8"/><path d="M${-hw} ${hh}H${hw}" stroke="var(--wall)" stroke-width=".8" stroke-dasharray="3 3"/><text y="3" font-size="8" text-anchor="middle" transform="rotate(${alcDir(it)==='s'||alcDir(it)==='w'?180:0})">収納</text>`;
+const hatchG=(hw,hh)=>`<rect x="${-hw}" y="${-hh}" width="${hw*2}" height="${hh*2}" class="f s" stroke-dasharray="4 2"/><text y="3" font-size="7" text-anchor="middle">点検口</text>`;
+// 内装指定の入力欄
+function finExtra(r){
+  let h='';
+  const u=beamUnsetRoom(r);
+  if(u.length)h+=`<div class="row" style="flex:none"><button class="chip warn" data-face="${u[0].k}">⚠ 梁の貼り方が未設定です（${u.length}か所）</button></div>`;
+  if(cornerDiff(r))h+=`<div class="row cwarn" style="flex:none"><span>⚠ L字の角（出隅）は剥がれやすい角です。</span>${Object.entries(CORNER).map(([v,n])=>`<button class="chip${r.corner===v?' on':''}" data-cn="${v}">${n}</button>`).join('')}</div>`;
+  return h+`<textarea id="finMemo" rows="2" placeholder="この部屋のメモ（例：北側の入隅にコーキング）" style="flex:none">${esc(r.memo||'')}</textarea>`;
+}
+function finHead(r,k){
+  const q=surf(r,k);if(!q)return '';
+  const f=finGet(r,k);
+  if(q.t==='beam')return `<div class="row"><label>${q.nm}</label>${[['ceil','天井と同じ'],['wall','壁と同じ'],['other','別の品番']].map(([v,n])=>`<button class="chip${f.mode===v?' on':''}" data-bm="${v}">${n}</button>`).join('')}${beamUnsetKey(r,k)?'<span style="color:#c0392b;font-weight:700">未設定</span>':''}</div>`;
+  const t=q.t==='notch'?'何も入れなければ'+wname(q.dir)+'と同じ':q.t==='alc'?'何も入れなければ貼りません':q.t==='hatch'&&!wallOf(r,q.it)?'何も入れなければ天井と同じ':'何も入れなければ周りの壁と同じ';
+  return `<div class="row"><span class="tag">${q.nm}</span><span class="hint" style="font-size:12px">${t}</span>${hasF(f)||f.sp?'<button data-reset="1">指定を消す</button>':''}</div>`;
+}
+function splitEd(r,k){
+  if(!isWallFace(r,k))return '';
+  const s=finGet(r,k).sp,t=s?s.t:'';
+  let h=`<div class="row"><label>貼り方</label>${[['','全面'],['ud','上下で分ける'],['part','一部だけ']].map(([v,n])=>`<button class="chip${t===v?' on':''}" data-spt="${v}">${n}</button>`).join('')}</div>`;
+  if(!s)return h;
+  const num=(id,l,v,ph='')=>`<label>${l}<input type="number" id="${id}" step="10" min="0" value="${v||''}" placeholder="${ph}">mm</label>`;
+  h+=t==='ud'?`<div class="row">${num('spH','境目の高さ（床から）',s.h)}</div>`:`<div class="row">${num('spX','左端から',s.x,'0')}${num('spW','幅',s.w)}${num('spZ','床から',s.z,'0')}${num('spZh','高さ',s.zh,'天井まで')}</div><div class="hint" style="font-size:12px">左右は、室内からその壁を見た向きです（左端は、この面の左端）</div>`;
+  return h+`<div class="row"><label>${t==='ud'?'下の部分':'その部分'}の色</label>${PAL.map(c=>`<button class="sw" data-spc="${c}" style="background:${c}"></button>`).join('')}<button data-spc="">色なし</button></div><div class="row"><label>${t==='ud'?'下の部分':'その部分'}の型番<input type="text" id="spM" value="${esc(s.m||'')}" placeholder="型番を入力" style="width:180px"></label></div>`;
 }
 const META={code:'',shop:'',staff:'',cust:''},MLAB={code:'管理番号',shop:'店舗',staff:'担当者',cust:'お客様名'};let metaBad=false;
 function metaMissing(){return Object.keys(META).filter(k=>(k==='code'?(META.code.trim()&&!/^\d{11}-\d{1,4}$/.test(META.code.trim())):!META[k].trim()));}
@@ -2531,10 +2768,10 @@ document.getElementById('zs').addEventListener('input',e=>{if(lay==='fin'){setFi
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('touchmove',e=>{if(drag&&(drag.item||drag.dim)&&!drag.hold)e.preventDefault();},{passive:false});
 const vv=window.visualViewport;
-if(vv){const fit=()=>{document.body.style.height=vv.height+'px';document.body.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();}
+if(vv){const fit=()=>{if(npOpenNow())return;document.body.style.height=vv.height+'px';document.body.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();}
 let editId=null;
 const stopEdit=()=>{editId=null;panel.classList.remove('editing');};
-panel.addEventListener('focusin',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox'){editId=e.target.id;panel.querySelectorAll('.cur').forEach(x=>x.classList.remove('cur'));const rw=e.target.closest('.row');if(rw)rw.classList.add('cur');panel.classList.add('editing');}});
+panel.addEventListener('focusin',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='number'&&e.target.type!=='range'&&e.target.type!=='checkbox'){editId=e.target.id;panel.querySelectorAll('.cur').forEach(x=>x.classList.remove('cur'));const rw=e.target.closest('.row');if(rw)rw.classList.add('cur');panel.classList.add('editing');}});
 panel.addEventListener('focusout',()=>setTimeout(()=>{if(!editId)panel.classList.remove('editing');},150));
 panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.blur();stopEdit();}});
 panel.addEventListener('click',e=>{if(e.target.closest('button'))stopEdit();},true);
@@ -2872,6 +3109,51 @@ requestAnimationFrame(()=>{
   pan.addEventListener('mousedown',e=>e.preventDefault());
   for(const ev of ['pointerup','pointercancel'])window.addEventListener(ev,stop);
 })();
+// 数値の欄：画面を動かさず、入力欄だけの小窓で入力する
+let npSrc=null,npTyped=false;
+function npOpenNow(){return !!document.querySelector('#npDlg.on,#lmDlg.on');}
+const NPNAME={w:'部屋の幅 W',h:'部屋の奥行 D',ht:'天井の高さ H',rtn:'回転',sc:'大きさ',iy:'位置 Y',ry:'部屋位置 Y',oW:'幅 W',oD:'奥行 D',oH:'高さ H',dH:'高さ H'};
+const npIsNum=e=>!!e&&e.tagName==='INPUT'&&e.type==='number'&&e.id!=='npIn'&&e.id!=='lmIn';
+function npMark(){for(const i of document.querySelectorAll('input[type=number]'))if(npIsNum(i)&&!i.readOnly){i.readOnly=true;i.inputMode='none';}}
+function npText(el){return el?[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():'';}
+function npTitle(i){
+  const lb=i.closest('label'),row=i.closest('.row'),tag=row&&row.querySelector('.tag');let t=NPNAME[i.id];
+  if(!t){const before=[];for(let n=i.previousSibling;n;n=n.previousSibling)before.unshift(n.textContent||'');t=before.join('').trim()||(lb?'':(i.previousElementSibling||{}).textContent||'');}
+  let u='';for(let n=i.nextSibling;n;n=n.nextSibling)u+=n.textContent||'';u=u.trim();if(!u||u.length>3)u=i.id==='rtn'?'°':'';
+  if(tag&&!NPNAME[i.id])t=tag.textContent.trim()+(t?'の'+t:'');
+  return (t||'数値')+(u?'（'+u+'）':'');
+}
+function npShow(i){
+  if(document.activeElement&&document.activeElement!==i&&document.activeElement.blur)document.activeElement.blur();
+  npSrc=i;npTyped=false;const q=document.getElementById('npIn');
+  document.getElementById('npT').textContent=npTitle(i);document.getElementById('npErr').textContent='';
+  q.value=i.value;q.placeholder=i.placeholder||'';
+  if(i.min!==''&&+i.min>=0)q.inputMode='numeric';else q.removeAttribute('inputmode');
+  document.getElementById('npDlg').classList.add('on');q.focus({preventScroll:true});q.select();
+}
+function npDone(ok){
+  const i=npSrc,d=document.getElementById('npDlg'),q=document.getElementById('npIn');if(!i)return;
+  if(ok){
+    const err=m=>{document.getElementById('npErr').textContent=m;};
+    if(q.validity.badInput)return err('数字を入力してください');
+    if(q.value!==''){const v=+q.value;if(i.min!==''&&v<+i.min)return err(i.min+' 以上で入力してください');if(i.max!==''&&v>+i.max)return err(i.max+' 以下で入力してください');}
+  }
+  npSrc=null;d.classList.remove('on');q.blur();
+  // 何も打たずに決定したときは変えない（未測のまま／自動の値のまま）
+  if(!ok||!npTyped)return;
+  const id=i.id,inPanel=panel.contains(i),sy=panel.scrollTop,fe=document.getElementById('finEd'),fy=fe?fe.scrollTop:0;
+  i.value=q.value;i.dispatchEvent(new Event('input',{bubbles:true}));
+  if(inPanel){drawPanel();panel.scrollTop=sy;}
+  else if(document.getElementById('prev').contains(i)){refreshPrev();const f2=document.getElementById('finEd');if(f2)f2.scrollTop=fy;}
+}
+document.addEventListener('click',e=>{let i=e.target;if(i&&i.tagName==='LABEL')i=i.querySelector('input');if(!npIsNum(i)||i.disabled)return;e.preventDefault();npShow(i);},true);
+document.addEventListener('mousedown',e=>{if(npIsNum(e.target))e.preventDefault();},true);
+document.addEventListener('keydown',e=>{
+  if(npSrc){if(e.key==='Enter'){e.preventDefault();npDone(true);}else if(e.key==='Escape'){e.preventDefault();npDone(false);}e.stopPropagation();return;}
+  if(e.key==='Enter'&&npIsNum(e.target)){e.preventDefault();e.stopPropagation();npShow(e.target);}
+},true);
+document.getElementById('npIn').addEventListener('input',()=>{npTyped=true;});
+new MutationObserver(npMark).observe(document.body,{childList:true,subtree:true});npMark();
 </script>
 </body>
 </html>
