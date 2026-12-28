@@ -36,7 +36,7 @@ body.tophide header,body.tophide #fl,body.tophide #info{display:none}
 .pan{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:2px;opacity:.85;z-index:2;touch-action:none}.pan button{padding:0;background:var(--card);user-select:none;-webkit-user-select:none}
 #wrap{flex:1;overflow:auto;min-height:0;touch-action:pan-x pan-y}
 svg{display:block;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.room{touch-action:none;cursor:move}.item{touch-action:pan-x pan-y;cursor:grab}
+.room{touch-action:none;cursor:move}#cv path.room,#cv .item :not(.ol):not(text){vector-effect:non-scaling-stroke}#cv path.room:not([fill-rule]){stroke-width:3px}.item{touch-action:pan-x pan-y;cursor:grab}
 .dh{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:stroke;touch-action:pan-x pan-y}.dt{fill:transparent;touch-action:pan-x pan-y}.dhg:hover .dh{stroke:var(--acc);stroke-opacity:.28}.f{fill:var(--room)}.s{stroke:var(--fg);stroke-width:1.5}
 text{fill:var(--fg);font-family:inherit;pointer-events:none}
 #panel{max-height:45%;overflow-y:auto;background:var(--card);border-top:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:10px}
@@ -2092,6 +2092,10 @@ function compassPlan(a,R){
 }
 function applyNorth(){for(const f of FACES)if(/^w[NESW]$/.test(f[0]))f[1]=wallCard(f[0])+'壁';for(const w of WALLS)w[1]=wallCard(w[0])+'壁';}
 let frontWall='wN';
+function toiletView(rot,wl){
+  const a=(rot||0)*Math.PI/180,fx=-Math.sin(a),fy=Math.cos(a),f={n:[0,-1],s:[0,1],w:[-1,0],e:[1,0]}[wl],fwd=fx*f[0]+fy*f[1],side=-fx*f[1]+fy*f[0];
+  return Math.abs(fwd)>=Math.abs(side)-1e-9?(fwd<0?'front':'back'):(side>0?'right':'left');
+}
 function wallElev(r,k,nm,wl,ex){
   const H=r.ht/1000,HH=H*S,hz=wl==='n'||wl==='s',len=hz?r.w:r.h,L=len*S,f=finGet(r,k),bs=finGet(r,'base'),dc=finGet(r,'door').c,fs=DIMFS,ko=DIMFS>9?DIMFS/11:1,mm=v=>Math.round(v*1000);
   let g=`<rect x="0" y="${-HH}" width="${L}" height="${HH}" fill="${f.c||'var(--room)'}" stroke="var(--wall)" stroke-width="1.2"/><rect x="0" y="${-.09*S}" width="${L}" height="${.09*S}" fill="${bs.c||'var(--card)'}" stroke="var(--wall)" stroke-width=".6"/>`;
@@ -2127,8 +2131,12 @@ function wallElev(r,k,nm,wl,ex){
     const x0=(pos-ext/2)*S,cxp=pos*S,wpx=ext*S,hpx=(z1-z0)*S,sf='fill="var(--acc)" fill-opacity=".16" stroke="var(--fg)" stroke-width="1.5" stroke-linejoin="round"',sf2='fill="none" stroke="var(--fg)" stroke-width="1" stroke-linecap="round"';
     let topY=-z1*S;
     if(it.t==='toilet'){
-      const w=Math.max(wpx,20),bw=w*1.0,tw=w*.86,h4=.4*S,h8=.8*S;topY=-h8;
-      g+=`<path d="M${cxp-bw*.3} 0H${cxp+bw*.3}L${cxp+bw*.42} ${-h4+5}H${cxp-bw*.42}Z" ${sf}/><rect x="${cxp-bw/2}" y="${-h4-3}" width="${bw}" height="8" rx="4" ${sf}/><rect x="${cxp-tw/2}" y="${-h8}" width="${tw}" height="${h8-h4-3}" rx="3" ${sf}/><path d="M${cxp-tw/2} ${-h8+4}H${cxp+tw/2}" ${sf2}/><circle cx="${cxp}" cy="${-h8+2}" r="1.6" fill="var(--fg)"/>`;
+      const w=Math.max(wpx,20),bw=w,tw=w*.86,h4=.4*S,h8=.8*S;topY=-h8;
+      const vw=toiletView(it.r,wl);
+      if(vw==='front')g+=`<path data-tv="front" d="M${cxp-bw*.3} 0H${cxp+bw*.3}L${cxp+bw*.42} ${-h4+5}H${cxp-bw*.42}Z" ${sf}/><rect x="${cxp-tw/2}" y="${-h8}" width="${tw}" height="${h8-h4-3}" rx="3" ${sf}/><path d="M${cxp-tw/2} ${-h8+4}H${cxp+tw/2}" ${sf2}/><circle cx="${cxp}" cy="${-h8+2}" r="1.6" fill="var(--fg)"/><rect x="${cxp-bw/2}" y="${-h4-3}" width="${bw}" height="8" rx="4" ${sf}/><path d="M${cxp-bw*.34} ${-h4+9}Q${cxp} ${-h4+17} ${cxp+bw*.34} ${-h4+9}" ${sf2}/>`;
+      else if(vw==='back')g+=`<path data-tv="back" d="M${cxp-bw*.26} 0H${cxp+bw*.26}L${cxp+bw*.34} ${-h4}H${cxp-bw*.34}Z" ${sf}/><rect x="${cxp-bw/2}" y="${-h8}" width="${bw}" height="${h8-h4+4}" rx="3" ${sf}/><path d="M${cxp-bw/2} ${-h8+5}H${cxp+bw/2}" ${sf2}/>`;
+      else{const d=vw==='right'?1:-1,X=u=>cxp+d*u*w/44;
+        g+=`<path data-tv="${vw}" d="M${X(-15)} 0H${X(7)}C${X(5)} ${-h4*.35} ${X(19)} ${-h4*.4} ${X(21)} ${-h4}H${X(-15)}Z" ${sf}/><rect x="${Math.min(X(-12),X(22))}" y="${-h4-4}" width="${34*w/44}" height="6" rx="3" ${sf}/><rect x="${Math.min(X(-22),X(-11))}" y="${-h8}" width="${11*w/44}" height="${h8-h4}" rx="2" ${sf}/><path d="M${X(-22)} ${-h8+5}H${X(-11)}" ${sf2}/><circle cx="${X(-14)}" cy="${-h8+10}" r="1.6" fill="var(--fg)"/>`;}
     }else if(it.t==='wall'){
       g+=`<rect x="${x0}" y="${-z1*S}" width="${wpx}" height="${hpx}" fill="var(--wall)" fill-opacity=".45" stroke="var(--fg)" stroke-width="1.5"/>`;
     }else if(it.t==='beam'){
